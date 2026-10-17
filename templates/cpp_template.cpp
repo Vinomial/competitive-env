@@ -1,3 +1,4 @@
+// テンプレート: https://github.com/Vinomial/competitive-env
 // ライブラリ: https://github.com/Vinomial/cp-library
 #include <bits/stdc++.h>
 using namespace std;
