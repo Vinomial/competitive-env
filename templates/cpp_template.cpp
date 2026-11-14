@@ -539,6 +539,15 @@ int bisect_right(const vector<T> &v, const U &x)
     return int(upper_bound(v.begin(), v.end(), x) - v.begin());
 }
 
+// 座標圧縮: ソート+重複除去した配列を返す(bisect_left/bisect_rightと組み合わせて使う)
+template <class T>
+vector<T> compress(vector<T> v)
+{
+    sort(v.begin(), v.end());
+    v.erase(unique(v.begin(), v.end()), v.end());
+    return v;
+}
+
 template <class T, class U>
 auto floor_div(T a, U b)
 {

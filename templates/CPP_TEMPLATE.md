@@ -334,6 +334,16 @@ int bisect_right(const vector<T> &v, const U &x);
 - `bisect_right`: `x` より大きい最初の位置
 - キーは要素と別の型でもよい（`vector<ll>` に `int` のキーを渡す等。`chmin`/`chmax` と同じ方針）
 
+### 座標圧縮
+
+```cpp
+template <class T>
+vector<T> compress(vector<T> v);
+```
+
+- 値の集合をソート+重複除去した配列を返す。`bisect_left`/`bisect_right` と組み合わせて「値→圧縮後の添字」に変換する
+- 挿入する値だけでなく、後でクエリの境界として引く値も含めて、使う可能性のある値を全部集めてから呼ぶこと（集め漏れがあると `bisect_left` が存在しない値の位置を返し、意図しない添字になる）
+
 ### 切り上げ・切り下げ除算
 
 ```cpp
