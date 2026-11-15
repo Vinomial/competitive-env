@@ -933,6 +933,21 @@ G trim_grid(const G &g, const B &background)
     return res;
 }
 
+// 周囲に幅amountの番兵の枠を足したグリッドを返す(元の(i,j)は(i+amount,j+amount)へ)
+template <class G, class B>
+G pad_grid(const G &g, const B &sentinel, int amount = 1)
+{
+    using Row = typename G::value_type;
+    using V = typename Row::value_type;
+    int h = (int)g.size();
+    int w = (int)g[0].size();
+    G res(h + 2 * amount, Row(w + 2 * amount, static_cast<V>(sentinel)));
+    for (int i = 0; i < h; i++)
+        for (int j = 0; j < w; j++)
+            res[i + amount][j + amount] = g[i][j];
+    return res;
+}
+
 struct Graph
 {
     int n;

@@ -668,6 +668,32 @@ S = trim_grid(S, '.');           // '.' 以外を含む最小矩形に切り詰�
 S = trim_grid(rotate90(S), '.'); // 回転してから切り詰め
 ```
 
+### グリッドの番兵パディング
+
+```cpp
+template <class G, class B>
+G pad_grid(const G &g, const B &sentinel, int amount = 1);
+```
+
+- `g`（h行w列）の上下左右に幅 `amount` マスの `sentinel` の枠を足した、
+  (h+2·amount)行 (w+2·amount)列 のグリッドを返す。`trim_grid` の逆向きの操作
+- 元の `(i, j)` は新しいグリッドの `(i+amount, j+amount)` に移る。四隅を含む枠はすべて `sentinel`
+- `amount == 0` なら元のグリッドのコピーを返す。`g` 自体は書き換えない
+- `g` は空でない矩形グリッドを前提とする（他のグリッド関数と同じ）
+- 他のグリッド関数と同様、`vector<string>` でも `vector<vector<T>>` でもそのまま渡せる
+  （`sentinel` は要素型に変換される。`VV(ll, A, h, w)` に `-1` を渡してもよい）
+- パディング後は高さ・幅が変わる。後続の `in_grid` や `i * w + j` 型の平坦化には
+  `h + 2 * amount` / `w + 2 * amount` を渡すこと
+- 計算量 O((h+2·amount)(w+2·amount))
+
+```cpp
+VEC(string, raw, h);
+auto S = pad_grid(raw, '.');  // 周囲1マスを '.' で囲む。元の(i,j)は S[i+1][j+1]
+
+VV(int, A, h, w);
+auto B = pad_grid(A, -1, 2);  // 周囲2マスを -1 で囲む
+```
+
 ---
 
 ## 6. Graph（重みなし / 重み付き）
