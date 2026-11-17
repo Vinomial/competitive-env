@@ -6,6 +6,20 @@
 
 ## 1. 基本構成
 
+### 必要な言語バージョン
+
+- **C++20 以上が必須**。`print` 内部の `wt` が `requires` 式（`val()` を持つ型の判定）を
+  使っているため、`-std=c++17` ではコンパイルエラーになる
+
+### 先頭コメント（出典URL）
+
+```cpp
+// テンプレート: https://github.com/Vinomial/competitive-env
+// ライブラリ: https://github.com/Vinomial/cp-library
+```
+
+- 提出コードにテンプレートとライブラリの出典を残すためのコメント。消さずにそのまま使う
+
 ### ヘッダ・名前空間
 
 ```cpp
@@ -45,6 +59,8 @@ template <class C> auto MAX(const C &c); // 最大要素の値
   `set`/`multiset` に対しては先頭/末尾を直接見る O(1)** に自動で切り替わる。
   `set<int, greater<int>>` のようにカスタム比較の場合は、数値的な最小/最大を
   保つため O(n) 側にフォールバックする（結果は常に `min_element` と同じ）
+- 空のコンテナを渡すと未定義動作（`end()` を参照外しする）。空になりうる場合は
+  呼び出し側で `empty()` を確認すること
 
 ### 定数
 
@@ -90,7 +106,25 @@ vector<int> a(n);
 read(a);
 ```
 
-`i128` / `u128` は10進整数文字列として読み込みます。
+`i128` / `u128` は10進整数文字列として読み込みます。先頭の `+` / `-` 符号も扱えます
+（`u128` は `+` のみ）。
+
+### 集合の読み込み: `read_set` / `read_multiset`
+
+```cpp
+template <class T, class Compare = less<T>, class Alloc = allocator<T>>
+set<T, Compare, Alloc> read_set(size_t n);
+
+template <class T, class Compare = less<T>, class Alloc = allocator<T>>
+multiset<T, Compare, Alloc> read_multiset(size_t n);
+```
+
+- `n` 個読んで `set` / `multiset` にして返す。`SET` / `MSET` マクロの中身
+- 比較関数を指定したい場合（降順など）はマクロではなくこちらを直接呼ぶ
+
+```cpp
+auto s = read_set<int, greater<int>>(n); // 降順の set
+```
 
 ### 出力: `print(...)`
 
@@ -107,6 +141,30 @@ read(a);
 - `map`, `unordered_map`
 
 `priority_queue` はコピーを作って `top()/pop()` で出力するため、元のキューは変更されません（優先度順に表示）。
+
+型ごとの出力形式:
+
+| 型 | 出力形式 | 例 |
+| --- | --- | --- |
+| `print()`（引数なし） | 改行のみ | |
+| `pair` / `tuple` | 要素を空白区切り | `1 2` |
+| `vector` / `array` / `deque` / `set` 系 / `priority_queue` | 要素を空白区切りで1行 | `1 2 3` |
+| `vector<vector<T>>` | 行ごとに改行、行内は空白区切り | `1 2`⏎`3 4` |
+| `vector<string>` | **空白区切りで1行**（`vector<vector<T>>` 扱いにはならない） | `ab cd` |
+| `vector<pair<..>>` | 平坦化されて空白区切り1行 | `1 2 3 4` |
+| `map` / `unordered_map` | `key:value` を ` \| ` 区切り | `1:2 \| 3:4` |
+| `WeightedGraph::Edge` | `to:w` | `1:5` |
+
+注意点:
+- グリッド（`vector<string>`）を1行ずつ出力したいときは `for (auto &row : S) print(row);` と書く
+- `vector<pair>` は区切りが無くなるので、ペアごとに改行したいときはループで `print(p)` する
+- `set` / `multiset` / `map` などは**デフォルト比較（`less`）のものだけ**対応。
+  `set<int, greater<int>>` などカスタム比較のコンテナを `print` に渡すとコンパイルエラーになる
+  （ループで要素ごとに出力する）
+- 小数出力の `fixed << setprecision(15)` は `cout` に残る。`print` で小数を出した後に
+  `cout << x` で直接 `double` を出しても15桁固定表示になる
+- 128bit整数を文字列にしたいときは `fastio::to_decimal_string(x)` が使える
+  （`using` で外に出していないので名前空間付きで呼ぶ）
 
 小数は常に小数点以下15桁で固定表示:
 - `float`, `double`, `long double`: `fixed << setprecision(15)`
@@ -209,6 +267,14 @@ VVV0(ll, S, n, h + 1, w + 1);      // 3次元累積和など
 ## 4. `set` / `multiset` 補助（近傍取得・削除）
 
 `std::set` の Python 風集合演算子はテンプレートから外し、ライブラリ `library/cpp/data_structure/set_operations.hpp` に分離しています。
+
+`ge_*` / `le_*` は `lower_bound` / `upper_bound` メンバを持つコンテナなら何でも使えるので、
+`map` / `multimap` にも使える（その場合 `ge_val` / `le_val` の戻り値は `pair<const K, V>`）。
+
+```cpp
+map<int, int> mp = {{1, 10}, {5, 50}};
+auto [k, v] = ge_val(mp, 2); // k = 5, v = 50
+```
 
 ### 近傍取得（iterator）
 
@@ -472,6 +538,14 @@ T sum(const vector<T> &v);
   以前は内部で `0LL` 固定だったため `vector<i128>` を渡すと各要素が
   `ll` に切り詰められて壊れていた）
 
+```cpp
+template <class T>
+ld sum_ld(const vector<T> &v);
+```
+
+- 要素型に関係なく `long double` で合計を返す。`vector<int>` の平均を出す場合など、
+  小数で受けたいときに使う（`sum_ld(a) / n`）
+
 ### シーケンス結合（`vector` / `array`）
 
 ```cpp
@@ -522,6 +596,15 @@ string join(const C &c, const string &sep);
 用途:
 - コンテナを区切り文字付き文字列にまとめる
 - 文字列 `s` の各文字の間に `sep` を挟む
+- イテレータ版・汎用コンテナ版は内部で `ostringstream << 要素` を使うため、
+  要素が `operator<<` を持つ必要がある（`i128` / `u128` の vector は `join` できない。
+  `print` を使う）
+
+```cpp
+vector<int> a = {1, 2, 3};
+string s = join(a, ",");          // "1,2,3"
+string t = join(string("abc"), "-"); // "a-b-c"
+```
 
 ### 文字列 `count`
 
@@ -552,6 +635,8 @@ string replace(string s, char from, char to);
 - `replace(s, from, to)`: `s` 内の `from` をすべて `to` に置換した新しい文字列を返す
 - `replace(s, c1, c2)`: 文字 `c1` をすべて `c2` に置換した新しい文字列を返す
 - 元の `s` は変更しない（コピーを返す）
+- 置換は左から重ならないように行い、置換後の文字列は再走査しない
+- `from` が空文字の場合は何もせず `s` をそのまま返す
 
 例:
 
@@ -760,6 +845,11 @@ for (auto e : WG[u]) {
     // ...
 }
 ```
+
+- `Edge` は `operator<<` を持ち `to:w` 形式で出力されるので、デバッグ時に
+  `print(WG[u]);` で隣接リストをそのまま表示できる（例: `1:5 2:3`）
+- `Graph` / `WeightedGraph` ともに頂点番号は 0-indexed。入力が 1-indexed なら
+  `add_edge(u - 1, v - 1)` のようにずらして渡す
 
 ---
 
