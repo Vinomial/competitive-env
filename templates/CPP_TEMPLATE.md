@@ -436,6 +436,8 @@ template <class T> bool is_square(T n);
 - テンプレートなので `ll n` に対しては `isqrt(n)` が今まで通り `ll` で返り、
   `i128 n` に対しても同じ呼び方で正しく `i128` の範囲で計算される
   （`isqrt128` のような別関数を用意する必要はない）
+- 整数問題で `sqrt` を使いたくなったら原則 `isqrt` を使う。`(ll)sqrt(n)` は
+  平方数付近や `ll` 上限付近で 1 ずれることがある
 
 例:
 
@@ -545,6 +547,9 @@ ld sum_ld(const vector<T> &v);
 
 - 要素型に関係なく `long double` で合計を返す。`vector<int>` の平均を出す場合など、
   小数で受けたいときに使う（`sum_ld(a) / n`）
+- 背景: `accumulate` は**初期値の型で計算型が決まる**（`0LL` なら整数、`0.0L` なら
+  `long double`）。昔の `sum` は `0LL` 固定だったため、ARC043 A で `vector<double>` の
+  平均を取ったときに小数部分が静かに落ちた。自分で `accumulate` を書くときも初期値の型を確認する
 
 ### シーケンス結合（`vector` / `array`）
 
