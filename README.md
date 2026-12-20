@@ -8,17 +8,25 @@ C++/Python のビルド・実行・サンプル検証を短いコマンドで行
 # 前提ディレクトリ構成
 
 ```text
-~/competitive-env/
+~/Github/personal/competitive-programming/competitive-env/
 ├── competitive-env.zsh   （PATH・シェル関数本体。~/.zshrc からはこれを source するだけ）
+├── .zshrc                （~/.zshrc の参考用の写し）
+├── env.md                （シェル環境の設定メモ）
+├── SAMPLE_FETCH.md       （fetchsample / fetchcontest / unzips の詳細）
+├── templates/            （解答テンプレート cpp_template.cpp と仕様 CPP_TEMPLATE.md。cp-solutions/templates からリンク）
+├── vscode-snippets/      （VSCode スニペットの大元。cp-solutions の .vscode からリンク）
 └── sh/
-    ├── build.sh          （bd）
-    ├── io.sh             （io / io term）
+    ├── bd                （build.sh を呼ぶ短縮コマンド）
+    ├── build.sh          （bd の本体）
+    ├── io                （io / io term の本体）
+    ├── io.sh             （io を呼ぶ互換用）
     ├── ioall             （C++ 全サンプル実行）
     ├── pyall.sh          （内部: run/runall から呼ばれる Python サンプル実行エンジン）
     ├── run               （自動判別で単体実行）
     ├── runi              （自動判別で対話実行）
     ├── runall            （自動判別で全サンプル実行）
-    ├── mkprob.sh         （問題テンプレ生成: 1問）
+    ├── mkprob            （問題テンプレ生成: 1問。mkprob.sh を呼ぶ）
+    ├── mkprob.sh
     ├── mkcontest         （問題テンプレ生成: コンテスト単位で一括）
     ├── mkcontest.sh
     ├── stress            （ランダムテスト: gen/brute と main を自動比較）
@@ -37,7 +45,9 @@ C++/Python のビルド・実行・サンプル検証を短いコマンドで行
     ├── resolve_sibling.sh（内部共有: next/back の兄弟フォルダ解決ロジック）
     ├── accept            （AC後に解答を git commit + push）
     ├── save              （リポジトリ全体を雑に git commit + push）
-    └── git_push.sh       （内部共有: accept/save の push ロジック）
+    ├── git_push.sh       （内部共有: accept/save の push ロジック）
+    ├── cleanfail         （failures/ を削除）
+    └── gsave, typst, typstyle（競プロ以外の個人リポジトリのツールへのシンボリックリンク。PATH を通すためだけに置いている）
 ```
 
 `resolve_target.sh` / `io_compare.sh` / `mkprob_core.sh` / `cpp_re_report.sh` / `resolve_sibling.sh` /

@@ -190,7 +190,7 @@ sample-1.out
 ...
 ```
 
-（`sample-` の部分は任意の文字列でよく、末尾が `-<数字>.in` / `-<数字>.out` になっていれば認識される。これはブラウザ拡張 [atcoder-sample-downloader](https://github.com/Binomial58/personal-browser-tools/tree/main/extensions/atcoder-sample-downloader) が生成するzipの構成に合わせたもの）
+（`sample-` の部分は任意の文字列でよく、末尾が `-<数字>.in` / `-<数字>.out` になっていれば認識される。これはブラウザ拡張 [atcoder-sample-downloader](https://github.com/Vinomial/personal-browser-tools/tree/main/extensions/atcoder-sample-downloader) が生成するzipの構成に合わせたもの）
 
 ---
 
