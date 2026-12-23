@@ -31,7 +31,7 @@ C++/Python のビルド・実行・サンプル検証を短いコマンドで行
     ├── mkcontest.sh
     ├── stress            （ランダムテスト: gen/brute と main を自動比較）
     ├── stress.sh
-    ├── resolve_target.sh （内部共有: run/runall/runi/stress の対象ファイル自動判定）
+    ├── resolve_target.sh （内部共有: run/runall/runi/stress/accept の対象ファイル自動判定）
     ├── io_compare.sh     （内部共有: io/ioall/pyall.sh/stress の出力比較・checker対応・サンプル解決・TL 解決）
     ├── mkprob_core.sh    （内部共有: mkprob.sh/mkcontest.sh の1問生成ロジック）
     ├── mkfile            （カレントディレクトリに1ファイルだけ追加生成）
@@ -68,9 +68,20 @@ source "$HOME/Github/personal/competitive-programming/competitive-env/competitiv
 
 引数なしのときは以下の順で自動判定する。
 
-1) **現在のフォルダ名と同名の `*.cpp` / `*.py` があればそれを使う**  
+1) **`<フォルダ名>.cpp/.py` と `<フォルダ名><数字>.cpp/.py`（`abc345_b2.cpp` など）のうち、最後に保存したものを使う**  
 2) なければ **`*.cpp` / `*.py` が1つだけある場合はそれを使う**  
 3) それ以外はエラー（明示的にファイル名を指定）
+
+1) の候補が複数あるときは、実行前に選んだファイルを表示する（ファイル名を指定したときも同じ）。
+
+```
+[target] abc345_b2.cpp (最後に保存, 保存 12/23 17:05:10) 他: abc345_b.cpp
+```
+
+- 元のコードを動かしたいときは、`runall abc345_b` のように指定するか、元のコードを保存し直す
+- `git clone` / `git pull` の直後など、保存時刻の差が2秒以内のときは番号の大きい方を使う
+- 番号も同じ（`.cpp` と `.py`）で決められないときはエラーになる
+- `runall` がコピーするコードと `accept` が commit するコードも、ここで選ばれたもの
 
 ---
 
@@ -371,8 +382,8 @@ abc468/
 
 - 新しいディレクトリは作らない（カレントディレクトリに直接ファイルを作る）
 - `in.txt`/`out.txt` は生成・上書きしない（既存のものを使う想定。
-  複数ファイルがある状態で `run`/`runall` するときは
-  `run <name>`/`runall <name>` のようにファイル名を明示する）
+  `<フォルダ名><数字>` の名前なら、`run`/`runall` は最後に保存した方を自動で使う。
+  それ以外の名前なら `run <name>`/`runall <name>` のように明示する）
 - C++ の場合はテンプレートをコピーする。Python の場合は空ファイルを作る
 - 生成先のファイルが既に存在する場合はエラーで終了する
 
@@ -383,7 +394,8 @@ cd abc456/abc456_b
 mkfile cpp abc456_b2   # abc456_b2.cpp を追加生成
 mkfile py abc456_b3    # abc456_b3.py を追加生成
 
-run abc456_b2          # 複数ファイルがあるので明示指定
+run                    # 最後に保存した方が動く
+run abc456_b           # 元のコードを動かしたいときは明示指定
 ```
 
 ---
@@ -636,7 +648,7 @@ io term
 
 - **`main.cpp` / `main.py` が見つからない**
   - 引数なし実行時の自動判定が失敗している。  
-    フォルダ名と同名のファイルが無い or 複数ファイルがある場合は  
+    フォルダ名（+数字）のファイルが無く、他のファイルが複数ある場合は  
     `run a` / `runall a` のように明示指定する。
 - **コピーされない**
   - `xclip` が必要。無い場合は警告を出してコピーをスキップする。

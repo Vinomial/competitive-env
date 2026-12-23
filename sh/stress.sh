@@ -8,7 +8,7 @@ usage() {
     echo "  カレントディレクトリに以下が必要:" >&2
     echo "    gen.cpp / gen.py   : argv[1] にシード(整数)を受け取り、標準出力にランダムな入力を1件出力" >&2
     echo "    brute.cpp / brute.py : 遅くても良いので確実に正しい参照実装" >&2
-    echo "  main_source を省略した場合は run/runall と同じ自動判定(フォルダ名 or 唯一の *.cpp/*.py)" >&2
+    echo "  main_source を省略した場合は run/runall と同じ自動判定(フォルダ名(+数字)で最後に保存したもの or 唯一の *.cpp/*.py)" >&2
     exit 1
 }
 
