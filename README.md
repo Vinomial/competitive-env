@@ -91,8 +91,8 @@ source "$HOME/Github/personal/competitive-programming/competitive-env/competitiv
 
 - ステータスタグに色を付ける（端末出力時のみ。パイプ/リダイレクト先では自動的に無色になる。
   `NO_COLOR=1` を設定すると常に無色にできる）
-  - 緑: `AC` / `OK` / `DEBUG-OK` / `TRACE-OK`
-  - 赤: `WA` / `RE` / `MISMATCH` / `DEBUG-RE` / `TRACE-RE` / `GEN-ERROR` / `BRUTE-ERROR`
+  - 緑: `AC` / `OK`
+  - 赤: `WA` / `RE` / `MISMATCH` / `GEN-ERROR` / `BRUTE-ERROR`
   - 黄: `TLE`
   - シアン: `RUN`
 - サンプル1件だけ実行したとき（`run 0` / `run 5` など）は `--- input ---` / `--- output ---` の見出しを付けて表示する
@@ -655,6 +655,8 @@ io term
 - **`Segmentation fault` / `[RE]` の原因が分からない**
   - `run 0` / `runall` 経由なら RE 時に debug build で自動再実行する。  
     `配列・vector などの範囲外アクセス`, `0除算`, `符号付き整数オーバーフロー`, `nullptr 参照` などは原因候補として表示される。
-  - 行番号が debug build だけで取れない場合は trace build でもう一度走らせ、`location:` と該当コード行を表示する。
+  - `原因:` と `場所:`(行番号と前後1行)だけを表示する。`場所:` は落ちた行で、間違っている行とは限らない。
+  - sanitizer などの長いメッセージは省略し、自分で `cerr` した内容だけを `stderr:` に出す(先頭10行。`CPP_RE_STDERR_LINES` で変更可)。全文は `runall` / `run 0` なら `failures/<サンプル名>.*err` に残る。
+  - 行番号が debug build だけで取れない場合は trace build でもう一度走らせて探す。
   - 次回実行で RE が消えた場合は `failures/*.err`, `a.debug.out`, `a.trace.out` を自動削除する。
   - 最初から範囲チェック付きで走らせたい場合は `run --debug 0` / `runall --debug` を使う。

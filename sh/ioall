@@ -131,113 +131,6 @@ cleanup_case_artifacts() {
 . "$SCRIPT_DIR/io_compare.sh"
 setup_checker || exit 1
 
-build_debug_binary() {
-    if $DEBUG_READY; then
-        return 0
-    fi
-    if ! $DEBUG_RETRY || [ -z "$DEBUG_SOURCE" ] || [ "$RUN_EXE" = "$DEBUG_EXE" ]; then
-        return 1
-    fi
-
-    echo "  debug: sanitizer付きで再実行します"
-    if CPP_OUT="$DEBUG_EXE" "$SCRIPT_DIR/build.sh" "$DEBUG_SOURCE" debug; then
-        DEBUG_READY=true
-        return 0
-    fi
-
-    echo "  debug: debug build failed"
-    return 1
-}
-
-build_trace_binary() {
-    if $TRACE_READY; then
-        return 0
-    fi
-    if [ -z "$DEBUG_SOURCE" ] || [ "$RUN_EXE" = "$TRACE_EXE" ]; then
-        return 1
-    fi
-
-    echo "  trace: ユーザーコード行を確認します"
-    if CPP_OUT="$TRACE_EXE" "$SCRIPT_DIR/build.sh" "$DEBUG_SOURCE" trace; then
-        TRACE_READY=true
-        return 0
-    fi
-
-    echo "  trace: trace build failed"
-    return 1
-}
-
-retry_trace_case() {
-    local infile="$1"
-    local label="$2"
-    local tmpfile="$3"
-    local trace_tmpfile="${tmpfile}.trace"
-    local trace_errfile="${tmpfile}.trace.err"
-    local trace_status trace_start trace_end trace_elapsed
-
-    build_trace_binary || return
-
-    trace_start=$(now_ms)
-    run_executable "$TRACE_EXE" "$infile" "$trace_tmpfile" "$trace_errfile"
-    trace_status=$?
-    trace_end=$(now_ms)
-    trace_elapsed=$((trace_end - trace_start))
-
-    mkdir -p "$FAIL_DIR"
-    if [ -s "$trace_errfile" ]; then
-        cp "$trace_errfile" "$FAIL_DIR/$label.trace.err"
-    fi
-
-    if [ $trace_status -ne 0 ]; then
-        echo "$(colored_tag TRACE-RE) $label (${trace_elapsed} ms)"
-        cpp_re_print_compact_report "$trace_status" "$trace_errfile" "$DEBUG_SOURCE"
-    else
-        echo "$(colored_tag TRACE-OK) $label (${trace_elapsed} ms)"
-        echo "  location: trace build では再現しませんでした"
-    fi
-
-    rm -f "$trace_tmpfile" "$trace_errfile"
-}
-
-retry_debug_case() {
-    local infile="$1"
-    local label="$2"
-    local tmpfile="$3"
-    local debug_tmpfile="${tmpfile}.debug"
-    local debug_errfile="${tmpfile}.debug.err"
-    local debug_status debug_start debug_end debug_elapsed
-
-    build_debug_binary || return
-
-    debug_start=$(now_ms)
-    run_executable "$DEBUG_EXE" "$infile" "$debug_tmpfile" "$debug_errfile"
-    debug_status=$?
-    debug_end=$(now_ms)
-    debug_elapsed=$((debug_end - debug_start))
-
-    mkdir -p "$FAIL_DIR"
-    if [ -s "$debug_errfile" ]; then
-        cp "$debug_errfile" "$FAIL_DIR/$label.debug.err"
-    fi
-
-    if [ $debug_status -ne 0 ]; then
-        echo "$(colored_tag DEBUG-RE) $label (${debug_elapsed} ms)"
-        cpp_re_print_report "$debug_status" "$debug_errfile" "$DEBUG_SOURCE"
-        if [ -z "$(cpp_re_extract_location "$debug_errfile" "$DEBUG_SOURCE")" ]; then
-            retry_trace_case "$infile" "$label" "$tmpfile"
-        fi
-    else
-        echo "$(colored_tag DEBUG-OK) $label (${debug_elapsed} ms)"
-        echo "  cause: debug build では再現しませんでした"
-        if cpp_re_filtered_stderr_has_content "$debug_errfile"; then
-            echo "  stderr:"
-            cpp_re_print_filtered_stderr "$debug_errfile"
-        fi
-    fi
-
-    rm -f "$debug_tmpfile" "$debug_errfile"
-}
-
 run_case() {
     local infile="$1"
     local outfile="$2"
@@ -256,15 +149,15 @@ run_case() {
     if [ $status -ne 0 ]; then
         echo "$(colored_tag RE)   $label (${elapsed} ms)"
         tally_add RE
-        cpp_re_print_report "$status" "$errfile" "$DEBUG_SOURCE"
         mkdir -p "$FAIL_DIR"
         if [ -s "$errfile" ]; then
             cp "$errfile" "$FAIL_DIR/$label.err"
         fi
-        if $DEBUG_RETRY && [ "$RUN_EXE" != "$DEBUG_EXE" ]; then
-            retry_debug_case "$infile" "$label" "$tmpfile"
-        elif [ -z "$(cpp_re_extract_location "$errfile" "$DEBUG_SOURCE")" ]; then
-            retry_trace_case "$infile" "$label" "$tmpfile"
+        rerun_case() { run_executable "$1" "$infile" /dev/null "$2"; }
+        cpp_re_diagnose "$status" "$errfile" "$FAIL_DIR/$label.debug.err" "$FAIL_DIR/$label.trace.err" rerun_case
+        find "$FAIL_DIR" -maxdepth 1 -name "$label.*err" -empty -delete
+        if [ -n "$(find "$FAIL_DIR" -maxdepth 1 -name "$label.*err" -print -quit)" ]; then
+            echo "  全文: $FAIL_DIR/$label.*err"
         fi
         HAD_RE=true
         OK_ALL=false

@@ -77,77 +77,8 @@ cleanup_generated_binaries() {
     [ "$TRACE_EXE" = "./a.trace.out" ] && [ "$RUN_EXE" != "$TRACE_EXE" ] && rm -f "$TRACE_EXE"
 }
 
-retry_debug() {
-    local errfile="$1"
-    local outfile="$2"
-    local debug_errfile="in.debug.err"
-    local debug_status debug_start debug_end debug_elapsed
-
-    if ! $DEBUG_RETRY || [ -z "$DEBUG_SOURCE" ] || [ "$RUN_EXE" = "$DEBUG_EXE" ]; then
-        return
-    fi
-
-    echo "  debug: sanitizer付きで再実行します"
-    if ! CPP_OUT="$DEBUG_EXE" "$SCRIPT_DIR/build.sh" "$DEBUG_SOURCE" debug; then
-        echo "  debug: debug build failed"
-        return
-    fi
-
-    debug_start=$(now_ms)
-    run_executable "$DEBUG_EXE" "$outfile" "$debug_errfile"
-    debug_status=$?
-    debug_end=$(now_ms)
-    debug_elapsed=$((debug_end - debug_start))
-
-    if [ $debug_status -ne 0 ]; then
-        echo "$(colored_tag DEBUG-RE) in.txt (${debug_elapsed} ms)"
-        cpp_re_print_report "$debug_status" "$debug_errfile" "$DEBUG_SOURCE"
-        if [ -z "$(cpp_re_extract_location "$debug_errfile" "$DEBUG_SOURCE")" ]; then
-            retry_trace "$outfile"
-        fi
-    else
-        echo "$(colored_tag DEBUG-OK) in.txt (${debug_elapsed} ms)"
-        echo "  cause: debug build では再現しませんでした"
-        if cpp_re_filtered_stderr_has_content "$debug_errfile"; then
-            echo "  stderr:"
-            cpp_re_print_filtered_stderr "$debug_errfile"
-        fi
-    fi
-
-    rm -f "$debug_errfile"
-    : > "$errfile"
-}
-
-retry_trace() {
-    local outfile="$1"
-    local trace_errfile="in.trace.err"
-    local trace_status trace_start trace_end trace_elapsed
-
-    if [ -z "$DEBUG_SOURCE" ] || [ "$RUN_EXE" = "$TRACE_EXE" ]; then
-        return
-    fi
-
-    echo "  trace: ユーザーコード行を確認します"
-    if ! CPP_OUT="$TRACE_EXE" "$SCRIPT_DIR/build.sh" "$DEBUG_SOURCE" trace; then
-        echo "  trace: trace build failed"
-        return
-    fi
-
-    trace_start=$(now_ms)
-    run_executable "$TRACE_EXE" "$outfile" "$trace_errfile"
-    trace_status=$?
-    trace_end=$(now_ms)
-    trace_elapsed=$((trace_end - trace_start))
-
-    if [ $trace_status -ne 0 ]; then
-        echo "$(colored_tag TRACE-RE) in.txt (${trace_elapsed} ms)"
-        cpp_re_print_compact_report "$trace_status" "$trace_errfile" "$DEBUG_SOURCE"
-    else
-        echo "$(colored_tag TRACE-OK) in.txt (${trace_elapsed} ms)"
-        echo "  location: trace build では再現しませんでした"
-    fi
-
-    rm -f "$trace_errfile"
+rerun_case() {
+    { "$1" < in.txt > /dev/null; } 2>"$2"
 }
 
 if $TERM; then
@@ -164,12 +95,8 @@ elapsed=$((end - start))
 
 if [ $status -ne 0 ]; then
     echo "$(colored_tag RE)   in.txt (${elapsed} ms)"
-    cpp_re_print_report "$status" "in.err" "$DEBUG_SOURCE"
-    if $DEBUG_RETRY && [ "$RUN_EXE" != "$DEBUG_EXE" ]; then
-        retry_debug "in.err" "out.txt"
-    elif [ -z "$(cpp_re_extract_location "in.err" "$DEBUG_SOURCE")" ]; then
-        retry_trace "out.txt"
-    fi
+    cpp_re_diagnose "$status" "in.err" "in.debug.err" "in.trace.err" rerun_case
+    rm -f in.debug.err in.trace.err
     rm -f in.err
     exit 1
 fi
