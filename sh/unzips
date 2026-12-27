@@ -5,6 +5,7 @@ usage() {
     echo "usage: unzips [--keep] [zip_file ...]" >&2
     echo "  no args: unzip all *.zip in current directory" >&2
     echo "  extracted files are placed into samples/ directory" >&2
+    echo "  old samples (*-<number>.in/.out) in samples/ are removed before extraction" >&2
     echo "  default: remove zip files after successful extraction" >&2
     echo "  --keep: keep zip files" >&2
     exit 1
@@ -78,6 +79,26 @@ hash_pair() {
         { cat "$in_file"; printf '\n__SEP__\n'; cat "$out_file"; } | eval "$sum_cmd" | awk '{print $1}'
     else
         { cat "$in_file"; printf '\n__SEP__\n__NO_OUT__\n'; } | eval "$sum_cmd" | awk '{print $1}'
+    fi
+}
+
+# 前回のサンプルが残って混ざらないよう、展開前に消す。
+# 対象は「〜-<数字>.in/.out」とデバッグ出力の残りだけ（my.in などの自作ケースは残す）。
+clear_old_samples() {
+    local samples_dir="$1"
+    local f removed=0
+
+    shopt -s nullglob
+    for f in "$samples_dir"/*; do
+        [ -f "$f" ] || continue
+        if [[ "${f##*/}" =~ -[0-9]+\.(in|out)$ || "$f" == *.tmp.debug || "$f" == *.tmp.debug.err ]]; then
+            rm -f "$f"
+            removed=$((removed + 1))
+        fi
+    done
+
+    if [ "$removed" -gt 0 ]; then
+        echo "[CLEAN] removed $removed old file(s) in $samples_dir/"
     fi
 }
 
@@ -181,7 +202,15 @@ for zipf in "${ZIP_ARGS[@]}"; do
     else
         dest="samples"
     fi
+
+    # 壊れた zip のときに古いサンプルだけ消えるのを防ぐ
+    if ! unzip -tq "$zipf" >/dev/null 2>&1; then
+        echo "error: broken zip: $zipf (existing samples are kept)" >&2
+        exit 1
+    fi
+
     mkdir -p "$dest"
+    clear_old_samples "$dest"
 
     unzip -o "$zipf" -d "$dest" >/dev/null
     echo "[OK] $zipf -> $dest/"

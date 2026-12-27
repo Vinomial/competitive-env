@@ -9,7 +9,7 @@
 
 ```
 [Windows: ブラウザ拡張]                [WSL: fetchsample]              [WSL: unzips]
-atcoder-sample-downloader          ①最新zipを問題フォルダへmv       ②zipを展開してsamples/へ
+atcoder-sample-downloader          ①最新zipを問題フォルダへmv       ②古いサンプルを消してsamples/へ展開
 問題ページで「Sample DL」            （問題名との一致は問わない）      ③重複サンプルを削除
   ↓                                                                   ④sample-0をin.txt/out.txtへコピー
 zipが                                                                 ⑤zipを削除（デフォルト）
@@ -143,7 +143,14 @@ unzips [--keep] [zip_file ...]
 
 つまり `abc999/` で一括実行した場合、各問題フォルダの `samples/` にそれぞれ正しく振り分けられます。
 
-展開は `unzip -o <zip> -d <dest>`（`-o`: 確認なしで上書き）。
+展開前に、前回のサンプルが残って混ざらないよう次の処理を行います。
+
+1. `unzip -t` でzipが壊れていないか確認する。壊れていれば `error: broken zip: ...` を出し、既存のサンプルを消さずに終了
+2. `<dest>` 直下の `〜-<数字>.in` / `〜-<数字>.out` と、デバッグ出力の残り（`*.tmp.debug` / `*.tmp.debug.err`）を削除する
+   - 1件以上消したら `[CLEAN] removed <件数> old file(s) in <dest>/` を表示
+   - 自分で追加したケースも、`sample-5.in` のような名前だと消える。残したい場合は `my.in` のように末尾が `-<数字>` でない名前にする
+
+その後の展開は `unzip -o <zip> -d <dest>`（`-o`: 確認なしで上書き）。
 
 ### 4-3. サンプルファイルの重複排除（`dedup_samples_dir`）
 
@@ -174,7 +181,9 @@ unzips [--keep] [zip_file ...]
 
 ### 4-6. 複数zip指定時の挙動
 
-複数のzip（または glob で複数マッチ）が対象になった場合、**1つずつ順番に**上記4-2〜4-5の処理が行われます。途中で1つの展開に失敗しても（`unzip`がエラーを返した場合）、`set -euo pipefail` によりスクリプト全体がその時点で停止します。
+複数のzip（または glob で複数マッチ）が対象になった場合、**1つずつ順番に**上記4-2〜4-5の処理が行われます。途中で1つでも失敗すると（zipが壊れている、`unzip`がエラーを返した場合）、スクリプト全体がその時点で停止します。
+
+同じフォルダに複数のzipがある場合、展開のたびに古いサンプルを消すため、最後に処理したzipのサンプルだけが残ります。
 
 ---
 
@@ -214,6 +223,7 @@ sample-1.out
 | `no matching zip files found in <Downloads> for <prefix>_*.zip.` | fetchcontest | 該当する問題のzipが1件もDownloadsに無い |
 | `zip が見つからなかった問題: <一覧>` | fetchcontest | 一部の問題だけSample DLし忘れている（警告のみ、処理は継続） |
 | `unzip command not found.` | unzips | `sudo apt install unzip` 等が必要 |
+| `broken zip: <path> (existing samples are kept)` | unzips | zipが壊れている。既存のサンプルは残っているので、DLし直して再実行 |
 | `no zip files found.` | unzips | カレント/1階層下にzipが無い |
 | `skip (not found): <path>` | unzips | 引数で明示したzipが存在しない |
 | `sample-0 not found in ...; skip in.txt/out.txt update.` | unzips | zipの中に番号0のサンプルが無かった |
