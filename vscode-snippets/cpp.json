@@ -120,6 +120,14 @@
 		],
 		"description": "VVVI(type, name, d1, d2, d3, init) 初期値付き3次元配列宣言マクロ"
 	},
+	"make_vec declare": {
+		"scope": "cpp",
+		"prefix": "makevec",
+		"body": [
+			"auto ${1:dp} = make_vec<${2:ll}>(${3:INFLL}, ${4:n + 1}, ${5:m + 1});"
+		],
+		"description": "make_vec<type>(init, d1, d2, ...) 初期値付き任意次元配列の宣言"
+	},
 	"sort ascending": {
 		"scope": "cpp",
 		"prefix": "sort",

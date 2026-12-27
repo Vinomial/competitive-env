@@ -465,6 +465,15 @@ using fastio::yesno;
 #define VVVI(type, name, d1, d2, d3, init) \
     vector<vector<vector<type>>> name(d1, vector<vector<type>>(d2, vector<type>(d3, init)))
 
+// 任意次元のvectorを初期値付きで作る: auto dp = make_vec<ll>(INFLL, n + 1, m + 1);
+template <class T>
+T make_vec(T init) { return init; }
+template <class T, class... Sizes>
+auto make_vec(T init, size_t n, Sizes... sizes)
+{
+    return vector(n, make_vec<T>(init, sizes...));
+}
+
 template <class C, class T>
 auto ge_it(const C &c, const T &x)
 {

@@ -235,10 +235,22 @@ yesno(a + b == c); // "Yes" or "No"
 #define VVI(type, name, h, w, init) vector<vector<type>> name(h, vector<type>(w, init))
 #define VVV0(type, name, d1, d2, d3) vector<vector<vector<type>>> name(d1, vector<vector<type>>(d2, vector<type>(d3)))
 #define VVVI(type, name, d1, d2, d3, init) vector<vector<vector<type>>> name(d1, vector<vector<type>>(d2, vector<type>(d3, init)))
+
+// 任意次元のvectorを初期値付きで作る: auto dp = make_vec<ll>(INFLL, n + 1, m + 1);
+template <class T>
+T make_vec(T init) { return init; }
+template <class T, class... Sizes>
+auto make_vec(T init, size_t n, Sizes... sizes)
+{
+    return vector(n, make_vec<T>(init, sizes...));
+}
 ```
 
 - `VVV0`/`VVVI`: 3次元vector版（3次元累積和・3次元DPなどで使用）。
   `read(...)` による入力読み込みは無い（`VV` に対する `VVV` のような読み込み版は用意していない）
+- `make_vec<型>(初期値, サイズ1, サイズ2, ...)`: 何次元でも作れる関数版。4次元以上のDPなどで使う。
+  次元数が可変なので、`VVI`/`VVVI` と違い**初期値が先頭**。型は `make_vec<ll>(0, n, m)` のように明示する
+  （省略すると初期値から決まり、`0` では `int` になる）
 - `VEC2`/`VEC3`: `a1 b1 / a2 b2 / ...` のような**行ごとに複数の値が並ぶ入力を列ごとの
   vector に振り分けて**読む。内部の `read_cols(n, A, B, ...)` を直接呼べば、
   `read_cols(n, A, S)`（`vector<ll>` と `vector<string>`）のように**列ごとに型が違う**場合にも使える
@@ -260,6 +272,7 @@ VV0(ll, dist, n, n);
 VECI(ll, dp, n, -1);          // 任意の初期値
 VVI(ll, cost, n, n, (1LL << 60)); // 任意の初期値
 VVV0(ll, S, n, h + 1, w + 1);      // 3次元累積和など
+auto dp4 = make_vec<ll>(INFLL, n + 1, a + 1, b + 1, c + 1); // 4次元以上のDPなど
 ```
 
 ---
