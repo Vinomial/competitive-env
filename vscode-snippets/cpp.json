@@ -132,7 +132,7 @@
 		"scope": "cpp",
 		"prefix": "sort",
 		"body": [
-			"sort(${1:A}.begin(), ${1:A}.end());"
+			"sort(all(${1:A}));"
 		],
 		"description": "昇順ソート"
 	},
@@ -140,7 +140,7 @@
 		"scope": "cpp",
 		"prefix": "rsort",
 		"body": [
-			"sort(${1:A}.rbegin(), ${1:A}.rend());"
+			"sort(rall(${1:A}));"
 		],
 		"description": "降順ソート"
 	},
