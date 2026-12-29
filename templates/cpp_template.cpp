@@ -8,6 +8,7 @@ using ld = long double;
 using i128 = __int128_t;
 using u64 = uint64_t;
 using u128 = __uint128_t;
+using pll = pair<ll, ll>;
 
 // 最小ヒープ: min_pq<ll> Q;
 template <class T>
@@ -516,13 +517,6 @@ T isqrt(T n)
 }
 
 template <class T>
-bool is_square(T n)
-{
-    T r = isqrt(n);
-    return i128(r) * r == (i128)n;
-}
-
-template <class T>
 T ipow(T a, long long e)
 {
     T r = 1;
@@ -583,48 +577,12 @@ C reversed(C c)
     return c;
 }
 
+// 合計。int/boolなど64bit未満の整数はllで、それ以外は要素と同じ型で返す
 template <class T>
-T sum(const vector<T> &v)
+auto sum(const vector<T> &v)
 {
-    return accumulate(v.begin(), v.end(), T(0));
-}
-
-template <class T>
-ld sum_ld(const vector<T> &v)
-{
-    return accumulate(v.begin(), v.end(), 0.0L);
-}
-
-template <class T, class AllocA, class AllocB>
-vector<T, AllocA> concat(const vector<T, AllocA> &a, const vector<T, AllocB> &b)
-{
-    vector<T, AllocA> res;
-    res.reserve(a.size() + b.size());
-    res.insert(res.end(), a.begin(), a.end());
-    res.insert(res.end(), b.begin(), b.end());
-    return res;
-}
-
-template <class T, class AllocA, class AllocB>
-vector<T, AllocA> operator+(const vector<T, AllocA> &a, const vector<T, AllocB> &b)
-{
-    return concat(a, b);
-}
-
-template <class T, class AllocA, class AllocB>
-vector<T, AllocA> &operator+=(vector<T, AllocA> &a, const vector<T, AllocB> &b)
-{
-    a.insert(a.end(), b.begin(), b.end());
-    return a;
-}
-
-template <class T, size_t N, size_t M>
-array<T, N + M> concat(const array<T, N> &a, const array<T, M> &b)
-{
-    array<T, N + M> res{};
-    copy(a.begin(), a.end(), res.begin());
-    copy(b.begin(), b.end(), res.begin() + N);
-    return res;
+    using S = conditional_t<is_integral_v<T> && sizeof(T) < 8, ll, T>;
+    return accumulate(v.begin(), v.end(), S(0));
 }
 
 inline int count(const string &s, char c)

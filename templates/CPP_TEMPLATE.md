@@ -35,6 +35,7 @@ using ld = long double;
 using i128 = __int128_t;
 using u64 = uint64_t;
 using u128 = __uint128_t;
+using pll = pair<ll, ll>;
 ```
 
 ### 最小ヒープ: `min_pq<T>`
@@ -48,7 +49,7 @@ using min_pq = priority_queue<T, vector<T>, greater<T>>;
 - 最大ヒープは標準の `priority_queue<T>` をそのまま使う
 
 ```cpp
-min_pq<pair<ll, ll>> Q; // Dijkstra など: {距離, 頂点}
+min_pq<pll> Q; // Dijkstra など: {距離, 頂点}
 ```
 
 ### ループ/汎用マクロ
@@ -355,15 +356,13 @@ template <class T, class U> auto ceil_div(T a, U b);
   `floor_div(-7, 2) == -4`。手書きの `(a + b - 1) / b` も負数で壊れるパターン）
 - 型が混在してもよい（`int` と `ll` など。通常の算術変換に従う）
 
-### 整数平方根 / 平方数判定
+### 整数平方根
 
 ```cpp
 template <class T> T isqrt(T n);
-template <class T> bool is_square(T n);
 ```
 
 - `isqrt(n)`: `floor(sqrt(n))` を `n` と同じ型で返す（`ll` / `i128` どちらでも呼べる。`0 <= n`）
-- `is_square(n)`: `n` が平方数なら `true`
 - 初期値には `sqrtl` を使い、浮動小数点誤差によるずれを `while` で補正する
 - `r * r` が `T` を超え得るため、比較は常に `i128` に拡張して行う
 - テンプレートなので `ll n` に対しては `isqrt(n)` が今まで通り `ll` で返り、
@@ -379,8 +378,8 @@ ll n;
 cin >> n;
 
 ll side = isqrt(n);
-if (is_square(n)) {
-    // n is a square number
+if (side * side == n) {
+    // n は平方数
 }
 ```
 
@@ -465,58 +464,17 @@ C reversed(C c);
 
 ```cpp
 template <class T>
-T sum(const vector<T> &v);
+auto sum(const vector<T> &v);
 ```
 
-- `accumulate(..., T(0))` で `v` の要素と同じ型 `T` の合計を返す
-  （`vector<ll>` なら `ll`、`vector<i128>` なら `i128` で計算される。
-  以前は内部で `0LL` 固定だったため `vector<i128>` を渡すと各要素が
-  `ll` に切り詰められて壊れていた）
-
-```cpp
-template <class T>
-ld sum_ld(const vector<T> &v);
-```
-
-- 要素型に関係なく `long double` で合計を返す。`vector<int>` の平均を出す場合など、
-  小数で受けたいときに使う（`sum_ld(a) / n`）
+- 合計を返す。結果の型は要素の型で決まる
+  - `int` / `bool` / `char` など64bit未満の整数: `ll`（`vector<int>` でもあふれにくく、
+    `vector<bool>` は `true` の個数になる）
+  - それ以外（`ll`, `i128`, `double`, `Modint` など）: 要素と同じ型
+- 整数の配列の平均を小数で出すときは、割る前にキャストする: `(ld)sum(a) / n`
 - 背景: `accumulate` は**初期値の型で計算型が決まる**（`0LL` なら整数、`0.0L` なら
   `long double`）。昔の `sum` は `0LL` 固定だったため、ARC043 A で `vector<double>` の
   平均を取ったときに小数部分が静かに落ちた。自分で `accumulate` を書くときも初期値の型を確認する
-
-### シーケンス結合（`vector` / `array`）
-
-```cpp
-template <class T, class AllocA, class AllocB>
-vector<T, AllocA> concat(const vector<T, AllocA> &a, const vector<T, AllocB> &b);
-
-template <class T, class AllocA, class AllocB>
-vector<T, AllocA> operator+(const vector<T, AllocA> &a, const vector<T, AllocB> &b);
-
-template <class T, class AllocA, class AllocB>
-vector<T, AllocA> &operator+=(vector<T, AllocA> &a, const vector<T, AllocB> &b);
-
-template <class T, size_t N, size_t M>
-array<T, N + M> concat(const array<T, N> &a, const array<T, M> &b);
-```
-
-- `vector` は `A + B` で新しい連結ベクタを返す
-- `vector` は `A += B` で `A` の末尾に `B` を追記する
-- `concat(A, B)` でも `vector` 連結が可能
-- `array` はサイズ固定なので `concat(A, B)` で `array<T, N+M>` を新規作成して返す
-
-例:
-
-```cpp
-vector<ll> A = {1, 2, 3};
-vector<ll> B = {4, 5};
-vector<ll> C = A + B; // {1,2,3,4,5}
-A += B;               // A も {1,2,3,4,5}
-
-array<int, 2> X = {1, 2};
-array<int, 3> Y = {3, 4, 5};
-auto Z = concat(X, Y); // array<int, 5> {1,2,3,4,5}
-```
 
 ### 文字列 `count`
 

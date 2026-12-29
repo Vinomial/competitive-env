@@ -165,16 +165,16 @@
 		"scope": "cpp",
 		"prefix": "pqmin",
 		"body": [
-			"priority_queue<${1:ll}, vector<${1:ll}>, greater<${1:ll}>> ${2:Q};"
+			"min_pq<${1:ll}> ${2:Q};"
 		],
-		"description": "priority_queue<T, vector<T>, greater<T>> 最小ヒープ"
+		"description": "min_pq<T> 最小ヒープ"
 	},
 	"priority_queue (min-heap of pairs)": {
 		"scope": "cpp",
 		"prefix": "pqp",
 		"body": [
-			"priority_queue<pair<${1:ll}, ${1:ll}>, vector<pair<${1:ll}, ${1:ll}>>, greater<pair<${1:ll}, ${1:ll}>>> ${2:Q};"
+			"min_pq<${1:pll}> ${2:Q};"
 		],
-		"description": "priority_queue<pair<T,T>, ...> 最小ヒープ（ダイクストラ等）"
+		"description": "min_pq<pll> pairの最小ヒープ（ダイクストラ等）"
 	}
 }
