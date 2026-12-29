@@ -242,7 +242,7 @@ sample-1.out
 
 ```bash
 cd ~/atcoder/abc999/abc999_a
-fetchsample                 # Downloadsの最新zip(名前は問わない)を取り込み、展開まで自動実行
+fetchsample                 # Downloadsの<問題名>.zip(無ければ最新のzip)を取り込み、展開まで自動実行
 ```
 
 コンテスト全体を先にまとめて取得したい場合（全問題ページでSample DL済みの状態）:
