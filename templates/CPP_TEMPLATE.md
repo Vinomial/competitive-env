@@ -687,7 +687,8 @@ constexpr int DX8[] = {1, 1, 0, -1, -1, -1, 0, 1};
 constexpr int DY8[] = {0, 1, 1, 1, 0, -1, -1, -1};
 
 bool in_grid(ll i, ll j, ll h, ll w);
-Adj4 adj4(ll i, ll j, ll h, ll w);
+Adj<4> adj4(ll i, ll j, ll h, ll w);
+Adj<8> adj8(ll i, ll j, ll h, ll w);
 ```
 
 - `DX4`/`DY4`: 上下左右の4方向。`dx` が行方向（i）、`dy` が列方向（j）の差分
@@ -698,6 +699,8 @@ Adj4 adj4(ll i, ll j, ll h, ll w);
   範囲for文でそのまま回せる。固定長配列で持つのでメモリ確保は起きない
   - 壁の判定は含まない（壁にも移れる問題があるため）。必要ならループの中で書く
   - 同じ向きに進み続けるなど、向き `d` が必要な問題では `DX4`/`DY4` を直接使う
+- `adj8(i, j, h, w)`: `adj4` の8近傍版（斜めを含む）。使い方と注意点は `adj4` と同じで、
+  向き `d` が必要なら `DX8`/`DY8` を直接使う
 
 ```cpp
 INT(h, w);
