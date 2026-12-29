@@ -1,0 +1,50 @@
+#!/bin/bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TEMPLATE_CPP="$SCRIPT_DIR/../templates/cpp_template.cpp"
+TEMPLATE_GEN="$SCRIPT_DIR/../templates/gen_template.py"
+
+usage() {
+    echo "usage: mkstress" >&2
+    echo "  カレントの問題フォルダに stress 用のひな形を作る" >&2
+    echo "    gen.py    : ランダムな入力を作る" >&2
+    echo "    brute.cpp : 遅くても確実に正しい愚直解" >&2
+    echo "  既にあるファイルは上書きしない" >&2
+    exit 1
+}
+
+[ $# -eq 0 ] || usage
+
+. "$SCRIPT_DIR/resolve_target.sh"
+
+for file in "$TEMPLATE_CPP" "$TEMPLATE_GEN"; do
+    if [ ! -f "$file" ]; then
+        echo "error: template not found: $file" >&2
+        exit 1
+    fi
+done
+
+# 問題フォルダ以外で実行して、関係ない場所にファイルを作るのを防ぐ
+if [ -z "$(_target_candidates)" ]; then
+    echo "error: $(basename "$PWD").cpp / .py がありません。問題フォルダの中で実行してください。" >&2
+    exit 1
+fi
+
+# gen.cpp と gen.py のように両方あると stress が選べないため、どちらかがあれば作らない
+create_unless_exists() {
+    local name="$1" template="$2" file="$3" existing
+    for existing in "$name.cpp" "$name.py"; do
+        if [ -e "$existing" ]; then
+            echo "skip: $existing は既にあります"
+            return 0
+        fi
+    done
+    cp "$template" "$file"
+    echo "created: $file"
+}
+
+create_unless_exists gen "$TEMPLATE_GEN" gen.py
+create_unless_exists brute "$TEMPLATE_CPP" brute.cpp
+
+echo "gen.py を入力形式に合わせて直し、brute.cpp に愚直解を書いたら stress を実行してください。"

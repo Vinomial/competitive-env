@@ -15,6 +15,10 @@ DEBUG_EXE="${CPP_DEBUG_EXE:-./a.debug.out}"
 TRACE_EXE="${CPP_TRACE_EXE:-./a.trace.out}"
 DEBUG_READY=false
 TRACE_READY=false
+# WA のケースを debug build で再実行するときの、1回あたりの制限時間(秒)
+WA_DEBUG_TIMEOUT="${WA_DEBUG_TIMEOUT:-3}"
+WA_INPUTS=()
+WA_LABELS=()
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -131,6 +135,75 @@ cleanup_case_artifacts() {
 . "$SCRIPT_DIR/io_compare.sh"
 setup_checker || exit 1
 
+# WA になったケースを debug build で再実行し、範囲外アクセスなどが原因なら場所を表示する。
+# 原因が1つ見つかった時点で終わる。結果を先に見せるため、全ケースの判定後に呼ぶ。
+# debug build が時間切れのとき(pb_ds は _GLIBCXX_DEBUG で極端に遅い)は trace build に切り替える。
+diagnose_wa() {
+    [ "${#WA_INPUTS[@]}" -gt 0 ] || return 0
+    $DEBUG_RETRY && [ -n "$DEBUG_SOURCE" ] && [ "$RUN_EXE" != "$DEBUG_EXE" ] || return 0
+
+    echo "${C_DIM}WA のケースを debug build で確認中...${C_RESET}"
+    mkdir -p "$FAIL_DIR"
+
+    local mode="debug" exe="$DEBUG_EXE" differ="" timed_out=""
+    local i=0 infile label errfile status
+    local plain_out="$FAIL_DIR/.plain.tmp" check_out="$FAIL_DIR/.check.tmp"
+    if ! $DEBUG_READY; then
+        cpp_re_build "$DEBUG_EXE" "$DEBUG_SOURCE" debug || return 0
+        DEBUG_READY=true
+    fi
+
+    while [ "$i" -lt "${#WA_INPUTS[@]}" ]; do
+        infile="${WA_INPUTS[$i]}"
+        label="${WA_LABELS[$i]}"
+        errfile="$FAIL_DIR/$label.$mode.err"
+        { timeout -k 1 "$WA_DEBUG_TIMEOUT" "$exe" < "$infile" > "$check_out"; } 2>"$errfile"
+        status=$?
+
+        if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+            rm -f "$errfile"
+            if [ "$mode" = "debug" ]; then
+                mode="trace"
+                exe="$TRACE_EXE"
+                if ! $TRACE_READY; then
+                    cpp_re_build "$TRACE_EXE" "$DEBUG_SOURCE" trace || break
+                    TRACE_READY=true
+                fi
+                continue # 同じケースを trace build でやり直す
+            fi
+            timed_out="$label"
+            break
+        fi
+
+        if [ "$status" -ne 0 ]; then
+            echo "${C_RED}=== WA の原因候補 ($label) ===${C_RESET}"
+            cpp_re_print_report "$status" "$errfile" "$DEBUG_SOURCE" || echo "  場所: 取得できませんでした"
+            echo "  全文: $errfile"
+            rm -f "$plain_out" "$check_out"
+            return 0
+        fi
+        rm -f "$errfile"
+
+        if [ -z "$differ" ] && timeout -k 1 "$WA_DEBUG_TIMEOUT" "$RUN_EXE" < "$infile" > "$plain_out" 2>/dev/null &&
+            ! outputs_match "$plain_out" "$check_out"; then
+            differ="$label"
+        fi
+        # 重いコードで待たせすぎないよう、時間切れの後は1ケースだけ確認する
+        [ "$mode" = "debug" ] || break
+        i=$((i + 1))
+    done
+
+    rm -f "$plain_out" "$check_out"
+    if [ -n "$differ" ]; then
+        echo "${C_YELLOW}=== WA の原因候補 ($differ) ===${C_RESET}"
+        echo "  通常の実行と debug build で出力が違います (変数の初期化忘れなどの可能性)"
+    elif [ -n "$timed_out" ]; then
+        echo "  debug build が ${WA_DEBUG_TIMEOUT} 秒で終わらなかったため、確認を打ち切りました ($timed_out)"
+    else
+        echo "  範囲外アクセスなどは見つかりませんでした (解き方や条件の間違いの可能性)"
+    fi
+}
+
 run_case() {
     local infile="$1"
     local outfile="$2"
@@ -200,6 +273,8 @@ run_case() {
         else
             echo "$(colored_tag WA)   $label (${elapsed} ms)${tle_note}"
             tally_add WA
+            WA_INPUTS+=("$infile")
+            WA_LABELS+=("$label")
             mkdir -p "$FAIL_DIR"
             diff -u --label expected --label actual "$outfile" "$tmpfile" > "$difffile"
             if $SINGLE; then
@@ -290,5 +365,7 @@ fi
 if $OK_ALL; then
     exit 0
 else
+    diagnose_wa
+    $HAD_RE || cleanup_generated_binaries
     exit 1
 fi

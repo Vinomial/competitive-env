@@ -31,6 +31,7 @@ C++/Python のビルド・実行・サンプル検証を短いコマンドで行
     ├── mkcontest.sh
     ├── stress            （ランダムテスト: gen/brute と main を自動比較）
     ├── stress.sh
+    ├── mkstress          （stress 用の gen.py / brute.cpp のひな形を作る）
     ├── resolve_target.sh （内部共有: run/runall/runi/stress/accept の対象ファイル自動判定）
     ├── io_compare.sh     （内部共有: io/ioall/pyall.sh/stress の出力比較・checker対応・サンプル解決・TL 解決）
     ├── mkprob_core.sh    （内部共有: mkprob.sh/mkcontest.sh の1問生成ロジック）
@@ -177,6 +178,13 @@ run --interactive a
 - AtCoder と同様に、各行末の空白とファイル末尾の改行・空行の差を無視して比較する
 - すべて通過したら **ソースを自動コピー**
 - C++ が RE した場合は sanitizer 付き debug build で同じ入力を再実行し、原因候補・該当行を表示
+- C++ が WA の場合も、全サンプルの結果を出した後に debug build で自動確認する（`run <番号>` も同じ）
+  - 範囲外アクセスなどが見つかれば、最初の1件の原因候補と該当行を表示する
+  - 通常の実行と debug build で出力が違えば、初期化忘れなどの可能性として表示する
+  - 何も見つからなければ、その旨を1行で表示する（解き方や条件の間違いの可能性）
+  - 1回の実行は3秒で打ち切る（環境変数 `WA_DEBUG_TIMEOUT` で秒数を変更できる）。debug build が
+    時間切れなら trace build に切り替える（`ordered_set` は debug build だと極端に遅いため）
+  - 待たずに直したいときは Ctrl-C で止めてよい
 
 例:
 ```bash
@@ -505,6 +513,7 @@ WA の原因調査や、サンプルには出てこないコーナーケース�
 - `gen.cpp` / `gen.py`：`argv[1]` にシード(整数)を受け取り、標準出力に
   ランダムな入力を1件出力するジェネレータ
 - `brute.cpp` / `brute.py`：遅くても良いので確実に正しい参照実装
+  （どちらも `mkstress` でひな形を作れる）
 - 本命の実装（`main_source` を省略した場合は `run`/`runall` と同じ自動判定）
 
 C++/Python は各ファイルごとに自由に混在できる（例: main は C++、
@@ -549,6 +558,29 @@ sumprob/
     ├── main_out.txt
     ├── main_err.txt    # main が RE した場合のみ
     └── brute_out.txt
+```
+
+---
+
+# mkstress：stress 用のひな形を作る
+
+## 概要
+
+問題フォルダの中で実行すると、`stress` に必要な2つのファイルを作る。
+サンプルは通るのに WA になるときに使う。
+
+- `gen.py`：ランダムな入力を作る。`templates/gen_template.py` のコピーで、
+  文字列・順列・区間・グリッド・木・グラフの書き方もコメントで載せてある
+- `brute.cpp`：愚直解を書く場所。C++ テンプレートのコピー
+- 既にあるファイルは上書きしない（`gen.cpp` / `brute.py` があるときも作らない）
+- `<フォルダ名>.cpp` / `.py` が無い場所ではエラーで終了する
+
+## 使い方
+
+```bash
+mkstress   # gen.py と brute.cpp を作る
+# gen.py を入力形式に合わせて直し、brute.cpp に愚直解を書く
+stress     # 食い違う入力を探す。見つかれば stress_fail/in.txt に残る
 ```
 
 ---
