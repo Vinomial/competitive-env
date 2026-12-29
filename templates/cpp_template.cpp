@@ -21,6 +21,11 @@ using min_pq = priority_queue<T, vector<T>, greater<T>>;
 
 // コンテナ操作の短縮マクロ
 #define all(v) (v).begin(), (v).end()
+#define rall(v) (v).rbegin(), (v).rend()
+
+// 符号付き(ll)の長さ。sz(A) - 1 は空でも -1 になる
+template <class C>
+ll sz(const C &c) { return (ll)c.size(); }
 
 template <class C>
 constexpr bool is_sorted_container = false;
@@ -832,5 +837,8 @@ struct WeightedGraph
 
 int main()
 {
+    cin.tie(nullptr); // インタラクティブ問題ではこの行を消す
+    ios::sync_with_stdio(false);
+
     // ここにコードを書く
 }

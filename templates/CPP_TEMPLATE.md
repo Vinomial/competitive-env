@@ -60,11 +60,17 @@ min_pq<pll> Q; // Dijkstra など: {距離, 頂点}
 #define rrep(i, a, b) for (int i = (int)(a); i > (int)(b); --i)
 
 #define all(v) (v).begin(), (v).end()
+#define rall(v) (v).rbegin(), (v).rend()
+
+template <class C> ll sz(const C &c); // 符号付きの長さ
 
 template <class C> auto MIN(const C &c); // 最小要素の値
 template <class C> auto MAX(const C &c); // 最大要素の値
 ```
 
+- `rall(v)`: 逆順の範囲。`sort(rall(A))` で降順ソートになる
+- `sz(c)`: 長さを `ll` で返す。`c.size()` は符号なしなので、空のとき `c.size() - 1` が
+  巨大な数になるが、`sz(c) - 1` なら `-1` になる
 - `MIN` / `MAX` はマクロではなく関数（テンプレート）。任意のコンテナを受けて
   最小/最大要素の値を返す。関数なので引数の式は1回しか評価されない
 - 通常は `min_element`/`max_element` の O(n) だが、**デフォルト比較の
@@ -751,13 +757,16 @@ priority_queue<ll, vector<ll>, decltype(cmp_pq)> pq(cmp_pq);
 ```cpp
 int main()
 {
+    cin.tie(nullptr); // インタラクティブ問題ではこの行を消す
+    ios::sync_with_stdio(false);
+
     // ここにコードを書く
 }
 ```
 
-必要に応じて以下を先頭に追加:
+先頭の2行は入出力の高速化:
 
-```cpp
-ios::sync_with_stdio(false);
-cin.tie(nullptr);
-```
+- `cin.tie(nullptr)`: `cin` で読む直前に `cout` を自動で flush する動作を止める。
+  **インタラクティブ問題ではこの行を消す**（残すと質問がジャッジに届かず止まることがある。
+  残す場合は出力のたびに `cout << flush;` が必要）
+- `ios::sync_with_stdio(false)`: C の入出力との同期を止める。`scanf` / `printf` と混ぜて使わない
