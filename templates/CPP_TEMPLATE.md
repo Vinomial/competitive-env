@@ -687,18 +687,31 @@ constexpr int DX8[] = {1, 1, 0, -1, -1, -1, 0, 1};
 constexpr int DY8[] = {0, 1, 1, 1, 0, -1, -1, -1};
 
 bool in_grid(ll i, ll j, ll h, ll w);
+Adj4 adj4(ll i, ll j, ll h, ll w);
 ```
 
 - `DX4`/`DY4`: 上下左右の4方向。`dx` が行方向（i）、`dy` が列方向（j）の差分
 - `DX8`/`DY8`: 斜めを含む8近傍
 - `in_grid(i, j, h, w)`: `0 <= i < h && 0 <= j < w` の短縮形。
   `int` でも `ll` でも渡せる
+- `adj4(i, j, h, w)`: `(i, j)` の上下左右のうち、盤面内のマスだけを `(ni, nj)` の列で返す。
+  範囲for文でそのまま回せる。固定長配列で持つのでメモリ確保は起きない
+  - 壁の判定は含まない（壁にも移れる問題があるため）。必要ならループの中で書く
+  - 同じ向きに進み続けるなど、向き `d` が必要な問題では `DX4`/`DY4` を直接使う
 
 ```cpp
 INT(h, w);
 VEC(string, S, h);  // 1行1文字列でグリッドを読む
 
 // グリッドBFSの近傍列挙
+for (auto [ni, nj] : adj4(i, j, h, w))
+{
+    if (S[ni][nj] == '#')
+        continue;
+    // ...
+}
+
+// 向き d が必要なとき
 rep0(d, 4)
 {
     int ni = i + DX4[d], nj = j + DY4[d];

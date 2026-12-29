@@ -840,6 +840,27 @@ inline bool in_grid(ll i, ll j, ll h, ll w)
     return 0 <= i && i < h && 0 <= j && j < w;
 }
 
+// adj4が返す、盤面内の隣接マスの列（最大4個）
+struct Adj4
+{
+    array<pair<ll, ll>, 4> cells;
+    int cnt = 0;
+    auto begin() const { return cells.begin(); }
+    auto end() const { return cells.begin() + cnt; }
+};
+
+inline Adj4 adj4(ll i, ll j, ll h, ll w)
+{
+    Adj4 res;
+    rep0(d, 4)
+    {
+        ll ni = i + DX4[d], nj = j + DY4[d];
+        if (in_grid(ni, nj, h, w))
+            res.cells[res.cnt++] = {ni, nj};
+    }
+    return res;
+}
+
 template <class G>
 G make_grid(int h, int w)
 {
