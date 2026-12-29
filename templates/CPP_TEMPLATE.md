@@ -33,9 +33,22 @@ using namespace std;
 using ll = long long;
 using ld = long double;
 using i128 = __int128_t;
-using u32 = uint32_t;
 using u64 = uint64_t;
 using u128 = __uint128_t;
+```
+
+### 最小ヒープ: `min_pq<T>`
+
+```cpp
+template <class T>
+using min_pq = priority_queue<T, vector<T>, greater<T>>;
+```
+
+- 小さい順に取り出す `priority_queue` の短縮名。`pair` は第1要素、第2要素の順で比較される
+- 最大ヒープは標準の `priority_queue<T>` をそのまま使う
+
+```cpp
+min_pq<pair<ll, ll>> Q; // Dijkstra など: {距離, 頂点}
 ```
 
 ### ループ/汎用マクロ
@@ -44,8 +57,6 @@ using u128 = __uint128_t;
 #define rep0(i, n) for (int i = 0; i < (int)(n); ++i)
 #define rep(i, a, b) for (int i = (int)(a); i < (int)(b); ++i)
 #define rrep(i, a, b) for (int i = (int)(a); i > (int)(b); --i)
-#define srep(i, a, b, step) \
-    for (long long i = (a); (step) > 0 ? i < (b) : i > (b); i += (step))
 
 #define all(v) (v).begin(), (v).end()
 
@@ -109,17 +120,14 @@ read(a);
 `i128` / `u128` は10進整数文字列として読み込みます。先頭の `+` / `-` 符号も扱えます
 （`u128` は `+` のみ）。
 
-### 集合の読み込み: `read_set` / `read_multiset`
+### 集合の読み込み: `read_set`
 
 ```cpp
 template <class T, class Compare = less<T>, class Alloc = allocator<T>>
 set<T, Compare, Alloc> read_set(size_t n);
-
-template <class T, class Compare = less<T>, class Alloc = allocator<T>>
-multiset<T, Compare, Alloc> read_multiset(size_t n);
 ```
 
-- `n` 個読んで `set` / `multiset` にして返す。`SET` / `MSET` マクロの中身
+- `n` 個読んで `set` にして返す。`SET` マクロの中身
 - 比較関数を指定したい場合（降順など）はマクロではなくこちらを直接呼ぶ
 
 ```cpp
@@ -175,16 +183,6 @@ auto s = read_set<int, greater<int>>(n); // 降順の set
 
 `i128` / `u128` は10進整数文字列として出力します。`vector<i128>` や `pair<i128, u128>` など、コンテナ内の128bit整数も同じルールで出力できます。
 
-### Yes/No 出力: `yesno(cond)`
-
-```cpp
-void yesno(bool cond); // cond ? "Yes" : "No" を出力して改行
-```
-
-```cpp
-yesno(a + b == c); // "Yes" or "No"
-```
-
 ---
 
 ## 3. 宣言+入力マクロ
@@ -194,14 +192,11 @@ yesno(a + b == c); // "Yes" or "No"
 ```cpp
 #define INT(...)  int __VA_ARGS__; read(__VA_ARGS__)
 #define LL(...)   ll __VA_ARGS__; read(__VA_ARGS__)
-#define U32(...)  u32 __VA_ARGS__; read(__VA_ARGS__)
-#define U64(...)  u64 __VA_ARGS__; read(__VA_ARGS__)
 #define STR(...)  string __VA_ARGS__; read(__VA_ARGS__)
 #define CHAR(...) char __VA_ARGS__; read(__VA_ARGS__)
 #define DBL(...)  double __VA_ARGS__; read(__VA_ARGS__)
 #define LD(...)   ld __VA_ARGS__; read(__VA_ARGS__)
 #define I128(...) i128 __VA_ARGS__; read(__VA_ARGS__)
-#define U128(...) u128 __VA_ARGS__; read(__VA_ARGS__)
 
 #define VEC(type, name, size) \
     vector<type> name(size); \
@@ -221,9 +216,6 @@ yesno(a + b == c); // "Yes" or "No"
 
 #define SET(type, name, size) \
     set<type> name = read_set<type>(size)
-
-#define MSET(type, name, size) \
-    multiset<type> name = read_multiset<type>(size)
 
 #define VV(type, name, h, w) \
     vector<vector<type>> name(h, vector<type>(w)); \
@@ -267,7 +259,6 @@ VEC2(ll, A, B, n);            // a1 b1 / a2 b2 / ... を A と B に振り分け
 vector<ll> C; vector<string> S;
 read_cols(n, C, S);           // 列ごとに型が違う場合は read_cols を直接使う
 SET(int, s, n);               // 重複は自動で1つにまとまる
-MSET(int, ms, n);             // 重複も保持する
 VV0(ll, dist, n, n);
 VECI(ll, dp, n, -1);          // 任意の初期値
 VVI(ll, cost, n, n, (1LL << 60)); // 任意の初期値
@@ -277,96 +268,25 @@ auto dp4 = make_vec<ll>(INFLL, n + 1, a + 1, b + 1, c + 1); // 4次元以上のD
 
 ---
 
-## 4. `set` / `multiset` 補助（近傍取得・削除）
+## 4. `set` / `multiset` の操作
 
-`std::set` の Python 風集合演算子はテンプレートから外し、ライブラリ `library/cpp/data_structure/set_operations.hpp` に分離しています。
-
-`ge_*` / `le_*` は `lower_bound` / `upper_bound` メンバを持つコンテナなら何でも使えるので、
-`map` / `multimap` にも使える（その場合 `ge_val` / `le_val` の戻り値は `pair<const K, V>`）。
+専用の補助関数は無く、標準の書き方をそのまま使う。
 
 ```cpp
-map<int, int> mp = {{1, 10}, {5, 50}};
-auto [k, v] = ge_val(mp, 2); // k = 5, v = 50
+auto it = st.lower_bound(x); // x以上の最小要素（無ければ st.end()）
+
+auto it2 = st.upper_bound(x); // x以下の最大要素
+if (it2 != st.begin())        // begin() なら x以下の要素は無い
+    ll v = *prev(it2);
+
+ms.erase(x); // multiset の x を全部削除
+
+auto it3 = ms.find(x); // multiset の x を1個だけ削除
+if (it3 != ms.end())
+    ms.erase(it3);
 ```
 
-### 近傍取得（iterator）
-
-```cpp
-ge_it(c, x)
-```
-- `x` 以上の最小要素を指す iterator（`lower_bound`）
-- 存在しなければ `c.end()`
-
-```cpp
-le_it(c, x)
-```
-- `x` 以下の最大要素を指す iterator
-- 存在しなければ `c.end()`
-
-例:
-
-```cpp
-auto it1 = ge_it(st, x);
-if (it1 != st.end()) {
-    ll v = *it1;
-}
-
-auto it2 = le_it(st, x);
-if (it2 != st.end()) {
-    ll v = *it2;
-}
-```
-
-### 近傍取得（値）
-
-```cpp
-ge_val(c, x)
-le_val(c, x)
-```
-
-- 戻り値は `typename C::value_type`（値を直接返す）
-- 要素が存在しない場合は `std::out_of_range` を送出
-
-例:
-
-```cpp
-ll a = ge_val(st, x); // x以上の最小要素
-ll b = le_val(st, x); // x以下の最大要素
-```
-
-存在しない可能性がある場合:
-
-```cpp
-try {
-    ll a = ge_val(st, x);
-    print(a);
-} catch (const out_of_range &) {
-    // 見つからないときの処理
-}
-```
-
-### 削除
-
-```cpp
-discard_one(c, x)
-```
-- `set`: `x` を削除（0 or 1 個）
-- `multiset`: `x` を **1個だけ** 削除
-- 戻り値: `bool`（削除成功なら `true`）
-
-```cpp
-discard_all(c, x)
-```
-- `set`: `x` を削除（0 or 1 個）
-- `multiset`: `x` を **全部** 削除
-- 戻り値: `int`（削除した個数）
-
-例:
-
-```cpp
-bool ok = discard_one(ms, x); // multiset で1個だけ
-int cnt = discard_all(ms, x); // multiset で全部
-```
+`std::set` の Python 風集合演算子は、ライブラリ `library/cpp/data_structure/set_operations.hpp` にある。
 
 ---
 
@@ -598,32 +518,6 @@ array<int, 3> Y = {3, 4, 5};
 auto Z = concat(X, Y); // array<int, 5> {1,2,3,4,5}
 ```
 
-### `join` 系
-
-```cpp
-template <class It>
-string join(It first, It last, const string &sep);
-
-string join(const vector<string> &v, const string &sep);
-string join(const string &s, const string &sep);
-
-template <class C>
-string join(const C &c, const string &sep);
-```
-
-用途:
-- コンテナを区切り文字付き文字列にまとめる
-- 文字列 `s` の各文字の間に `sep` を挟む
-- イテレータ版・汎用コンテナ版は内部で `ostringstream << 要素` を使うため、
-  要素が `operator<<` を持つ必要がある（`i128` / `u128` の vector は `join` できない。
-  `print` を使う）
-
-```cpp
-vector<int> a = {1, 2, 3};
-string s = join(a, ",");          // "1,2,3"
-string t = join(string("abc"), "-"); // "a-b-c"
-```
-
 ### 文字列 `count`
 
 ```cpp
@@ -641,27 +535,6 @@ int count(const string &s, const string &t);
 string s = "ababa";
 int a = count(s, 'a');     // 3
 int b = count(s, "aba");   // 1
-```
-
-### 文字列 `replace`
-
-```cpp
-string replace(string s, const string &from, const string &to);
-string replace(string s, char from, char to);
-```
-
-- `replace(s, from, to)`: `s` 内の `from` をすべて `to` に置換した新しい文字列を返す
-- `replace(s, c1, c2)`: 文字 `c1` をすべて `c2` に置換した新しい文字列を返す
-- 元の `s` は変更しない（コピーを返す）
-- 置換は左から重ならないように行い、置換後の文字列は再走査しない
-- `from` が空文字の場合は何もせず `s` をそのまま返す
-
-例:
-
-```cpp
-string s = "ababa";
-string t = replace(s, "aba", "x"); // "xba"
-string u = replace(s, 'a', 'z');   // "zbzbz"
 ```
 
 ### ランレングス圧縮: `rle`

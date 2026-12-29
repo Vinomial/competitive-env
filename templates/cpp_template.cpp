@@ -6,16 +6,17 @@ using namespace std;
 using ll = long long;
 using ld = long double;
 using i128 = __int128_t;
-using u32 = uint32_t;
 using u64 = uint64_t;
 using u128 = __uint128_t;
+
+// 最小ヒープ: min_pq<ll> Q;
+template <class T>
+using min_pq = priority_queue<T, vector<T>, greater<T>>;
 
 // for文の短縮マクロ
 #define rep0(i, n) for (int i = 0; i < (int)(n); ++i)
 #define rep(i, a, b) for (int i = (int)(a); i < (int)(b); ++i)
 #define rrep(i, a, b) for (int i = (int)(a); i > (int)(b); --i)
-#define srep(i, a, b, step) \
-    for (long long i = (a); (step) > 0 ? i < (b) : i > (b); i += (step))
 
 // コンテナ操作の短縮マクロ
 #define all(v) (v).begin(), (v).end()
@@ -130,19 +131,6 @@ namespace fastio
     set<T, Compare, Alloc> read_set(size_t n)
     {
         set<T, Compare, Alloc> s;
-        for (size_t i = 0; i < n; i++)
-        {
-            T x;
-            read(x);
-            s.insert(x);
-        }
-        return s;
-    }
-
-    template <class T, class Compare = less<T>, class Alloc = allocator<T>>
-    multiset<T, Compare, Alloc> read_multiset(size_t n)
-    {
-        multiset<T, Compare, Alloc> s;
         for (size_t i = 0; i < n; i++)
         {
             T x;
@@ -390,17 +378,13 @@ namespace fastio
         print(tail...);
     }
 
-    inline void yesno(bool cond) { cout << (cond ? "Yes" : "No") << '\n'; }
-
 } // namespace fastio
 
 // 頻出のI/O関数だけ名前空間から取り出す
 using fastio::print;
 using fastio::read;
 using fastio::read_cols;
-using fastio::read_multiset;
 using fastio::read_set;
-using fastio::yesno;
 
 // 宣言+入力を1行で書くマクロ
 #define INT(...)     \
@@ -408,12 +392,6 @@ using fastio::yesno;
     read(__VA_ARGS__)
 #define LL(...)     \
     ll __VA_ARGS__; \
-    read(__VA_ARGS__)
-#define U32(...)     \
-    u32 __VA_ARGS__; \
-    read(__VA_ARGS__)
-#define U64(...)     \
-    u64 __VA_ARGS__; \
     read(__VA_ARGS__)
 #define STR(...)        \
     string __VA_ARGS__; \
@@ -430,9 +408,6 @@ using fastio::yesno;
 #define I128(...)     \
     i128 __VA_ARGS__; \
     read(__VA_ARGS__)
-#define U128(...)     \
-    u128 __VA_ARGS__; \
-    read(__VA_ARGS__)
 #define VEC(type, name, size) \
     vector<type> name(size);  \
     read(name)
@@ -447,8 +422,6 @@ using fastio::yesno;
     read_cols(size, name1, name2, name3)
 #define SET(type, name, size) \
     set<type> name = read_set<type>(size)
-#define MSET(type, name, size) \
-    multiset<type> name = read_multiset<type>(size)
 #define VV(type, name, h, w)                       \
     vector<vector<type>> name(h, vector<type>(w)); \
     read(name)
@@ -472,68 +445,6 @@ template <class T, class... Sizes>
 auto make_vec(T init, size_t n, Sizes... sizes)
 {
     return vector(n, make_vec<T>(init, sizes...));
-}
-
-template <class C, class T>
-auto ge_it(const C &c, const T &x)
-{
-    return c.lower_bound(x);
-}
-
-template <class C, class T>
-auto le_it(const C &c, const T &x)
-{
-    auto it = c.upper_bound(x);
-    if (it == c.begin())
-        return c.end();
-    --it;
-    return it;
-}
-
-template <class C, class T>
-typename C::value_type ge_val(const C &c, const T &x)
-{
-    auto it = ge_it(c, x);
-    if (it == c.end())
-        throw out_of_range("ge_val: no element >= x");
-    return *it;
-}
-
-template <class C, class T>
-typename C::value_type le_val(const C &c, const T &x)
-{
-    auto it = le_it(c, x);
-    if (it == c.end())
-        throw out_of_range("le_val: no element <= x");
-    return *it;
-}
-
-template <class T, class Compare, class Alloc>
-bool discard_one(set<T, Compare, Alloc> &s, const T &x)
-{
-    return s.erase(x) > 0;
-}
-
-template <class T, class Compare, class Alloc>
-bool discard_one(multiset<T, Compare, Alloc> &s, const T &x)
-{
-    auto it = s.find(x);
-    if (it == s.end())
-        return false;
-    s.erase(it); // erase only one
-    return true;
-}
-
-template <class T, class Compare, class Alloc>
-int discard_all(set<T, Compare, Alloc> &s, const T &x)
-{
-    return (int)s.erase(x); // 0 or 1
-}
-
-template <class T, class Compare, class Alloc>
-int discard_all(multiset<T, Compare, Alloc> &s, const T &x)
-{
-    return (int)s.erase(x); // remove all x
 }
 
 template <class T, class U>
@@ -716,62 +627,6 @@ array<T, N + M> concat(const array<T, N> &a, const array<T, M> &b)
     return res;
 }
 
-// 区切り文字付きjoinヘルパー
-template <class It>
-string join(It first, It last, const string &sep)
-{
-    ostringstream oss;
-    bool first_elem = true;
-    for (auto it = first; it != last; ++it)
-    {
-        if (!first_elem)
-            oss << sep;
-        first_elem = false;
-        oss << *it;
-    }
-    return oss.str();
-}
-
-inline string join(const vector<string> &v, const string &sep)
-{
-    size_t total = 0;
-    if (!v.empty())
-        total = (v.size() - 1) * sep.size();
-    for (const auto &s : v)
-        total += s.size();
-    string res;
-    res.reserve(total);
-    for (size_t i = 0; i < v.size(); ++i)
-    {
-        if (i)
-            res += sep;
-        res += v[i];
-    }
-    return res;
-}
-
-inline string join(const string &s, const string &sep)
-{
-    if (s.empty())
-        return "";
-    string res;
-    if (!sep.empty())
-        res.reserve(s.size() + (s.size() - 1) * sep.size());
-    for (size_t i = 0; i < s.size(); ++i)
-    {
-        if (i)
-            res += sep;
-        res += s[i];
-    }
-    return res;
-}
-
-template <class C>
-string join(const C &c, const string &sep)
-{
-    return join(c.begin(), c.end(), sep);
-}
-
 inline int count(const string &s, char c)
 {
     return int(std::count(s.begin(), s.end(), c));
@@ -792,28 +647,6 @@ inline int count(const string &s, const string &t)
         pos += t.size(); // Python str.count と同じく重なりは数えない
     }
     return cnt;
-}
-
-inline string replace(string s, const string &from, const string &to)
-{
-    if (from.empty())
-        return s;
-    size_t pos = 0;
-    while (true)
-    {
-        pos = s.find(from, pos);
-        if (pos == string::npos)
-            break;
-        s.replace(pos, from.size(), to);
-        pos += to.size();
-    }
-    return s;
-}
-
-inline string replace(string s, char from, char to)
-{
-    std::replace(s.begin(), s.end(), from, to);
-    return s;
 }
 
 template <class C>
