@@ -2,19 +2,23 @@
 set -euo pipefail
 
 usage() {
-    echo "usage: fetchsample [problem_name]" >&2
-    echo "  no args: use current directory name as problem name" >&2
-    echo "  takes the most recently downloaded zip in the Windows Downloads folder" >&2
-    echo "  (regardless of its name), moves it into the current directory as" >&2
-    echo "  <problem_name>.zip, then hands off to unzips" >&2
+    echo "usage: fetchsample [--by-name|--latest] [problem_name]" >&2
+    echo "  引数なし: カレントディレクトリ名を問題名として使う" >&2
+    echo "  Windows の Downloads から zip を取り込み、unzips で samples/ に展開する" >&2
+    echo "    1) <問題名>.zip（<問題名> (1).zip なども可）があれば、その中で最新のもの" >&2
+    echo "    2) 無ければ、名前に関係なく最新の zip（samples/ が既にあるときは使わない）" >&2
+    echo "  --by-name: 1) だけを使う。無ければ何もせず終了コード 3（mkprob が使う）" >&2
+    echo "  --latest : 名前も既存の samples/ も見ずに、最新の zip を使う" >&2
     exit 1
 }
 
+MODE="auto"
 case "${1:-}" in
-    --help|-h)
-        usage
-        ;;
+    --by-name) MODE="by-name"; shift ;;
+    --latest)  MODE="latest"; shift ;;
+    -*)        usage ;;
 esac
+[ $# -le 1 ] || usage
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROBLEM_NAME="${1:-$(basename "$PWD")}"
@@ -22,6 +26,7 @@ PROBLEM_NAME="${1:-$(basename "$PWD")}"
 . "$SCRIPT_DIR/downloads_dir.sh"
 
 DOWNLOADS_DIR="$(resolve_downloads_dir)" || {
+    [ "$MODE" != "by-name" ] || exit 3
     echo "error: could not locate Windows Downloads folder." >&2
     exit 1
 }
@@ -31,19 +36,48 @@ candidates=( "$DOWNLOADS_DIR"/*.zip "$DOWNLOADS_DIR"/*.ZIP )
 shopt -u nullglob
 
 if [ "${#candidates[@]}" -eq 0 ]; then
+    [ "$MODE" != "by-name" ] || exit 3
     echo "error: no zip files found in $DOWNLOADS_DIR." >&2
     exit 1
 fi
 
-latest=""
-latest_mtime=-1
+# 引数のファイルのうち、更新日時が最も新しいものを出力する
+newest_of() {
+    local f mtime best="" best_mtime=-1
+    for f in "$@"; do
+        mtime="$(stat -c %Y "$f" 2>/dev/null || echo -1)"
+        if [ "$mtime" -gt "$best_mtime" ]; then
+            best_mtime="$mtime"
+            best="$f"
+        fi
+    done
+    echo "$best"
+}
+
+# 問題名と一致する zip。ブラウザが付ける「 (1)」も許す
+matched=()
 for f in "${candidates[@]}"; do
-    mtime="$(stat -c %Y "$f" 2>/dev/null || echo -1)"
-    if [ "$mtime" -gt "$latest_mtime" ]; then
-        latest_mtime="$mtime"
-        latest="$f"
+    stem="$(basename "$f")"
+    stem="${stem%.*}"
+    if [[ "$stem" =~ ^(.*[^\ ])\ ?\([0-9]+\)$ ]]; then
+        stem="${BASH_REMATCH[1]}"
+    fi
+    if [ "$stem" = "$PROBLEM_NAME" ]; then
+        matched+=("$f")
     fi
 done
+
+if [ "$MODE" != "latest" ] && [ "${#matched[@]}" -gt 0 ]; then
+    latest="$(newest_of "${matched[@]}")"
+elif [ "$MODE" = "by-name" ]; then
+    exit 3
+elif [ "$MODE" = "auto" ] && compgen -G "samples/*.in" >/dev/null; then
+    echo "error: $PROBLEM_NAME.zip が Downloads に無く、samples/ は既にあるため何もしませんでした。" >&2
+    echo "hint: 最新の zip で置き換えるなら fetchsample --latest" >&2
+    exit 1
+else
+    latest="$(newest_of "${candidates[@]}")"
+fi
 
 mv "$latest" "./$PROBLEM_NAME.zip"
 echo "[MV] $latest -> ./$PROBLEM_NAME.zip"

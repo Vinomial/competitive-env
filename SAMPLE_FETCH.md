@@ -9,7 +9,7 @@
 
 ```
 [Windows: ブラウザ拡張]                [WSL: fetchsample]              [WSL: unzips]
-atcoder-sample-downloader          ①最新zipを問題フォルダへmv       ②古いサンプルを消してsamples/へ展開
+atcoder-sample-downloader          ①問題名のzipを問題フォルダへmv   ②古いサンプルを消してsamples/へ展開
 問題ページで「Sample DL」            （問題名との一致は問わない）      ③重複サンプルを削除
   ↓                                                                   ④sample-0をin.txt/out.txtへコピー
 zipが                                                                 ⑤zipを削除（デフォルト）
@@ -17,8 +17,8 @@ Windows側 Downloads に保存
 ```
 
 - ブラウザ(Chrome/Edge)はWindows側で動くため、拡張機能が保存するzipもWindows側の `Downloads` フォルダに置かれる
-- `fetchsample` はDownloads内で**最終更新日時が最も新しいzip**をWSL側から `/mnt/c/...` 経由で見つけ出し、カレントディレクトリ（問題フォルダ）に取り込む
-- zipファイル名と問題名が一致しているかどうかは見ない（Sample DLしてすぐ`fetchsample`を叩く運用なら、直前にダウンロードしたzipが常に対象になる）
+- `fetchsample` はDownloads内の `<問題名>.zip` をWSL側から `/mnt/c/...` 経由で見つけ出し、カレントディレクトリ（問題フォルダ）に取り込む。無ければ**最終更新日時が最も新しいzip**を使う
+- `mkprob` は問題を作った後に `fetchsample --by-name` を呼び、`<問題名>.zip` があるときだけ自動で取り込む
 - 実際の展開・整形処理は `unzips` に委譲される（`fetchsample` は最後に `exec unzips "./$NAME.zip"` を呼ぶだけ）
 
 ---
@@ -28,10 +28,12 @@ Windows側 Downloads に保存
 ### 2-1. 使い方
 
 ```bash
-fetchsample [problem_name]
+fetchsample [--by-name|--latest] [problem_name]
 ```
 
 - 引数省略時: カレントディレクトリ名（`basename "$PWD"`）を問題名として使う
+- `--by-name`: `<問題名>.zip` だけを対象にする。無ければ何もせず終了コード 3（`mkprob` が使う）
+- `--latest`: 名前も既存の `samples/` も見ずに、最新のzipを使う
 - `--help` / `-h`: 使い方を表示して終了
 
 ### 2-2. Windows Downloadsフォルダの解決（`resolve_downloads_dir`）
@@ -51,7 +53,10 @@ fetchsample [problem_name]
 
 1. Downloads内の `*.zip` `*.ZIP` を列挙する
    - 1件も無ければ `error: no zip files found in <Downloads>.` で終了
-2. その中で**更新日時が最も新しいzip**を無条件に選ぶ（問題名との一致・確認プロンプトは無い）
+2. 次の順で選ぶ（確認プロンプトは無い）
+   1. `<問題名>.zip`（ブラウザが付ける `<問題名> (1).zip` なども含む）があれば、その中で最新のもの
+   2. 無く、`samples/` に `.in` が既にあれば、何もせずエラーで終了（無関係なzipで上書きしないため）
+   3. どちらでもなければ、名前に関係なく**更新日時が最も新しいzip**
 3. `./<problem_name>.zip` という名前でカレントディレクトリへ `mv`
    （`[MV] <元パス> -> ./<問題名>.zip`。元のファイル名がなんであれ、問題名にリネームされる点に注意）
 4. 取り込んだ `./<problem_name>.zip` を引数に `unzips` を呼び出して終了（`exec` のためプロセスが置き換わる＝以降は`unzips`の仕様がそのまま適用される）
@@ -60,7 +65,7 @@ fetchsample [problem_name]
 
 - 常に「問題フォルダの中で」実行する想定（複数問題フォルダをまたいだ一括処理はできない。
   コンテスト単位の一括処理は次章の`fetchcontest`、zip単位の一括展開は4章の`unzips`単体呼び出しで対応）
-- **常に無条件で最新のzipを使う**ため、Sample DL後すぐに`fetchsample`を叩かないと、
+- `<問題名>.zip` が無いときは**最新のzipを使う**ため、Sample DL後すぐに`fetchsample`を叩かないと、
   別の問題のzipや古いzipを誤って取り込む可能性がある（確認プロンプトは無い）
 
 ---

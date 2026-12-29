@@ -94,3 +94,11 @@ back() {
   cd "$target" || return $?
   _open_problem_source
 }
+
+# competitive-env: goto で cp-solutions 内の問題・コンテストフォルダへ直接移動
+goto() {
+  local target
+  target="$(command goto "$@")" || return $?
+  cd "$target" || return $?
+  _open_problem_source
+}

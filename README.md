@@ -43,6 +43,8 @@ C++/Python のビルド・実行・サンプル検証を短いコマンドで行
     ├── unzips            （サンプル zip を展開して samples/ へ整形）
     ├── next              （コンテスト内の次の問題フォルダへ移動）
     ├── back              （コンテスト内の前の問題フォルダへ移動）
+    ├── goto              （cp-solutions 内の問題・コンテストフォルダへ直接移動）
+    ├── pullall           （競プロ関連リポジトリをまとめて git pull）
     ├── resolve_sibling.sh（内部共有: next/back の兄弟フォルダ解決ロジック）
     ├── accept            （AC後に解答を git commit + push）
     ├── save              （リポジトリ全体を雑に git commit + push）
@@ -252,8 +254,10 @@ cleanfail
 概要:
 - ブラウザ拡張（atcoder-sample-downloader）が Windows 側の Downloads に保存した zip を
   WSL 側の問題フォルダへ取り込み、`samples/` に展開する
-- `fetchsample` は Downloads 内の**最新の zip を問題名に関わらず無条件に**取り込む
-  （確認プロンプトは無いので、Sample DL 後は間を置かず `fetchsample` を叩く運用が前提）
+- `fetchsample` は Downloads の `<問題名>.zip` を取り込む。無ければ**名前に関係なく最新の zip** を使う
+  （確認プロンプトは無い。ただし `samples/` が既にあるときは、無関係な zip での上書きを防ぐため何もしない。
+  それでも最新の zip を使うなら `fetchsample --latest`）
+- `mkprob` は問題を作った後、`<問題名>.zip` があれば自動で取り込む（`fetchsample` を打たなくてよい）
   最後に `unzips` へ処理を委譲する
 - `fetchcontest` は `mkcontest` で作ったコンテストルート（`abc999/abc999_a/`,
   `abc999_b/`, ... という構成）またはその中の問題フォルダ（`mkcontest` 直後の
@@ -271,6 +275,7 @@ cleanfail
 ```bash
 fetchsample                 # カレントディレクトリ名を問題名として取り込み〜展開まで一括実行
 fetchsample abc999_a        # 問題名を明示指定
+fetchsample --latest        # 名前も既存の samples/ も見ず、最新の zip を使う
 
 fetchcontest                # abc999/ または abc999_a/ で実行: abc999_a.zip 〜 abc999_g.zip をまとめて取り込み〜展開
 
@@ -298,6 +303,8 @@ C++ または Python を選択できる。
 - Python の場合は空ファイルを生成する
 - 生成後、自動で `cd` した上で、生成したソースファイルを `code`（VSCode remote-cli）で開く
   （`code` コマンドが無い環境では開く処理は自動的にスキップされる）
+- Downloads に `<問題名>.zip` があれば、サンプルの取り込みまで続けて行う。
+  無ければその旨を表示するだけで、別の名前の zip は使わない
 
 ---
 
@@ -433,6 +440,50 @@ cd abc999/abc999_a
 next          # abc999/abc999_b へ移動
 next          # abc999/abc999_c へ移動
 back          # abc999/abc999_b へ戻る
+```
+
+---
+
+# goto：問題フォルダへ直接移動
+
+## 概要
+
+`cp-solutions` の `contests/` と `practice/` から名前で探して `cd` し、ソースファイルを
+`code` で開く（`next`/`back` と同じ開き方）。どのディレクトリからでも使える。
+
+- 大文字・小文字は区別しない
+- 名前が完全に一致するフォルダを優先し、無ければ名前の一部で探す
+- 候補が複数あるときは移動せずに一覧を出す。番号を付けて実行すると選べる
+- コンテスト名だけなら、コンテストのフォルダへ移動する
+
+## 使い方
+
+```bash
+goto abc213_e     # ABC/200-299/210-219/abc213/abc213_e へ
+goto abc213       # コンテストのフォルダへ
+goto abc032_c     # 複数ある場合は一覧を表示
+goto abc032_c 2   # 一覧の2番へ
+```
+
+---
+
+# pullall：関連リポジトリをまとめて git pull
+
+## 概要
+
+`competitive-env` と同じ親ディレクトリにある git リポジトリを、まとめて最新にする。
+
+- fast-forward できるときだけ更新する。stash・merge・rebase はしない
+- 次のものは更新せず、理由を表示する: 未 commit の変更がある（追跡していない新規ファイルだけなら更新する）、
+  手元と GitHub の両方に新しい commit がある、pull 元のブランチが未設定
+- まだ push していない commit があれば件数を表示する
+- 名前に `backup` を含むフォルダは対象外
+- 更新できなかったものがあれば終了コード 1
+
+## 使い方
+
+```bash
+pullall
 ```
 
 ---

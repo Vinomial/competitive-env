@@ -1,0 +1,85 @@
+#!/bin/bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SOLUTIONS_DIR="${CP_SOLUTIONS_DIR:-$SCRIPT_DIR/../../cp-solutions}"
+MAX_LIST=20
+
+usage() {
+    echo "usage: goto <name> [番号]" >&2
+    echo "  cp-solutions の問題・コンテストフォルダへ直接移動する" >&2
+    echo "    goto abc213_e    : 名前が一致するフォルダへ" >&2
+    echo "    goto abc213      : コンテストのフォルダへ" >&2
+    echo "    goto 213_e       : 一致するものが無ければ、名前の一部で探す" >&2
+    echo "    goto abc032_c 2  : 候補が複数あるとき、一覧の番号で選ぶ" >&2
+    exit 1
+}
+
+case "${1:-}" in
+    ""|-*) usage ;;
+esac
+[ $# -le 2 ] || usage
+
+NAME="${1,,}"
+PICK="${2:-}"
+if [ -n "$PICK" ] && ! [[ "$PICK" =~ ^[1-9][0-9]{0,4}$ ]]; then
+    usage
+fi
+
+if [ ! -d "$SOLUTIONS_DIR/contests" ]; then
+    echo "error: cp-solutions が見つかりません: $SOLUTIONS_DIR" >&2
+    exit 1
+fi
+SOLUTIONS_DIR="$(cd "$SOLUTIONS_DIR" && pwd)"
+
+ROOTS=("$SOLUTIONS_DIR/contests")
+[ ! -d "$SOLUTIONS_DIR/practice" ] || ROOTS+=("$SOLUTIONS_DIR/practice")
+
+exact=()
+partial=()
+while IFS= read -r dir; do
+    base="${dir##*/}"
+    base="${base,,}"
+    if [ "$base" = "$NAME" ]; then
+        exact+=("$dir")
+    elif [[ "$base" == *"$NAME"* ]]; then
+        partial+=("$dir")
+    fi
+done < <(find "${ROOTS[@]}" -mindepth 1 \
+    \( -name samples -o -name failures -o -name stress_fail -o -name '.*' -o -name __pycache__ \) -prune \
+    -o -type d -print | sort)
+
+if [ "${#exact[@]}" -gt 0 ]; then
+    found=("${exact[@]}")
+else
+    found=(${partial[@]+"${partial[@]}"})
+fi
+
+if [ "${#found[@]}" -eq 0 ]; then
+    echo "error: '$1' に一致するフォルダがありません。" >&2
+    exit 1
+fi
+
+if [ -n "$PICK" ]; then
+    if [ "$PICK" -gt "${#found[@]}" ]; then
+        echo "error: 候補は ${#found[@]} 件です。" >&2
+        exit 1
+    fi
+    echo "${found[$((PICK - 1))]}"
+    exit 0
+fi
+
+if [ "${#found[@]}" -eq 1 ]; then
+    echo "${found[0]}"
+    exit 0
+fi
+
+echo "候補が ${#found[@]} 件あります。goto $1 <番号> で選んでください。" >&2
+for i in "${!found[@]}"; do
+    if [ "$i" -ge "$MAX_LIST" ]; then
+        echo "  ... (残り $((${#found[@]} - MAX_LIST)) 件)" >&2
+        break
+    fi
+    printf '  %2d) %s\n' "$((i + 1))" "${found[$i]#"$SOLUTIONS_DIR/"}" >&2
+done
+exit 1
