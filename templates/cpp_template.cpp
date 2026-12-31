@@ -15,9 +15,9 @@ template <class T>
 using min_pq = priority_queue<T, vector<T>, greater<T>>;
 
 // for文の短縮マクロ
-#define rep0(i, n) for (int i = 0; i < (int)(n); ++i)
-#define rep(i, a, b) for (int i = (int)(a); i < (int)(b); ++i)
-#define rrep(i, a, b) for (int i = (int)(a); i > (int)(b); --i)
+#define rep0(i, n) for (ll i = 0; i < (ll)(n); ++i)
+#define rep(i, a, b) for (ll i = (ll)(a); i < (ll)(b); ++i)
+#define rrep(i, a, b) for (ll i = (ll)(a); i > (ll)(b); --i)
 
 // コンテナ操作の短縮マクロ
 #define all(v) (v).begin(), (v).end()
@@ -521,10 +521,12 @@ T isqrt(T n)
     return r;
 }
 
+// 累乗。int など64bit未満の整数はllで、それ以外は底と同じ型で計算する
 template <class T>
-T ipow(T a, long long e)
+auto ipow(T base, long long e)
 {
-    T r = 1;
+    using S = conditional_t<is_integral_v<T> && sizeof(T) < 8, ll, T>;
+    S a = base, r = 1;
     while (e > 0)
     {
         if (e & 1)

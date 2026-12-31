@@ -55,9 +55,9 @@ min_pq<pll> Q; // Dijkstra など: {距離, 頂点}
 ### ループ/汎用マクロ
 
 ```cpp
-#define rep0(i, n) for (int i = 0; i < (int)(n); ++i)
-#define rep(i, a, b) for (int i = (int)(a); i < (int)(b); ++i)
-#define rrep(i, a, b) for (int i = (int)(a); i > (int)(b); --i)
+#define rep0(i, n) for (ll i = 0; i < (ll)(n); ++i)
+#define rep(i, a, b) for (ll i = (ll)(a); i < (ll)(b); ++i)
+#define rrep(i, a, b) for (ll i = (ll)(a); i > (ll)(b); --i)
 
 #define all(v) (v).begin(), (v).end()
 #define rall(v) (v).rbegin(), (v).rend()
@@ -68,6 +68,9 @@ template <class C> auto MIN(const C &c); // 最小要素の値
 template <class C> auto MAX(const C &c); // 最大要素の値
 ```
 
+- `rep0` / `rep` / `rrep`: ループ変数も上限も `ll`。`int` にすると、2^31 以上の上限が
+  エラーも出ずに別の値へ化けるため（ABC179 E で WA）。`int` の変数と `max` / `min` で
+  比べるときは型が違うとコンパイルエラーになるので、`max<ll>(a, i)` と書く
 - `rall(v)`: 逆順の範囲。`sort(rall(A))` で降順ソートになる
 - `sz(c)`: 長さを `ll` で返す。`c.size()` は符号なしなので、空のとき `c.size() - 1` が
   巨大な数になるが、`sz(c) - 1` なら `-1` になる
@@ -392,14 +395,15 @@ if (side * side == n) {
 ### べき乗
 
 ```cpp
-template <class T> T ipow(T a, long long e);
+template <class T> auto ipow(T base, long long e);
 ```
 
 - 単純な繰り返し二乗法
-- `a` の型 `T` は呼び出し時の引数から推論される（`ll a` なら `ll` で、
-  `i128 a` なら `i128` で計算される。`ipow128` のような別関数は不要）
-- オーバーフローは呼び出し側で注意（`T` の範囲内で計算されるだけで、
-  `i128` を渡しても無制限になるわけではない）
+- `int` など64bit未満の整数を渡したときは `ll` で計算して `ll` を返す（`sum` と同じ）。
+  `ipow(10, 10)` も正しく `10000000000` になる
+- それ以外は底の型のまま計算する（`i128` なら `i128`、`double` なら `double`。
+  `ipow128` のような別関数は不要）
+- `ll` や `i128` の範囲を超えるオーバーフローは呼び出し側で注意
 
 ### `argsort` / 並び順の適用
 
